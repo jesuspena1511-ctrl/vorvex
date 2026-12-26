@@ -6,6 +6,7 @@
   <title>VoxAura — Llamadas HD, Estudio de Voz y Memes</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -333,6 +334,20 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Global P2P Status Pill -->
+          <div id="p2p-status-pill" title="Estado de conexión real por internet (WebRTC P2P)"
+            class="px-2.5 py-2 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 bg-slate-800/80 border border-white/10 text-slate-300">
+            <span id="p2p-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="p2p-status-text" class="hidden sm:inline">Red P2P...</span>
+          </div>
+
+          <!-- Copy Invite Link -->
+          <button id="btn-copy-invite" type="button" title="Copiar enlace para que tu amigo te agregue"
+            class="px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-200 transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden xl:inline">Invitar Amigo</span>
+          </button>
+
           <!-- Mic quick connect button -->
           <button id="btn-mic-init" type="button"
             class="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 transition">
@@ -423,7 +438,15 @@
                 Enviar
               </button>
             </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <p class="text-[10px] text-slate-400 leading-snug">Tu amigo debe tener la página abierta con su @usuario.</p>
+              <button id="btn-p2p-lookup" type="button"
+                class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/30 text-cyan-200 text-[10px] font-bold shrink-0 transition">
+                Buscar en vivo
+              </button>
+            </div>
           </form>
+          <div id="p2p-search-result" class="hidden"></div>
 
           <div>
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Personas disponibles</div>
@@ -925,6 +948,8 @@
     </div>
   </div>
 
+  <audio id="remote-call-audio" autoplay playsinline class="hidden"></audio>
+
   <script>
     /* =========================================================================
        VOXAURA — CORE STATE, PERSISTENCE & MULTI-TAB SYNC
@@ -1110,11 +1135,13 @@
       reverbGain: null,
       pitchWorkletNode: null,
       pitchWorkletReady: false,
-      // Master & Monitor
+      // Master & Monitor & WebRTC Outgoing Bus
       masterAnalyser: null,
       monitorGainNode: null,
       memeMasterGain: null,
       ringMasterGain: null,
+      callStreamDest: null,
+      remoteSourceNode: null,
       // Loops
       ringtoneTimer: null,
       ringtoneActive: false,
@@ -1140,9 +1167,12 @@
         this.masterAnalyser.fftSize = 256;
         this.masterAnalyser.smoothingTimeConstant = 0.8;
 
+        this.callStreamDest = ctx.createMediaStreamDestination();
+
         this.memeMasterGain = ctx.createGain();
         this.memeMasterGain.gain.value = appState.audio.memeVolume;
         this.memeMasterGain.connect(this.masterAnalyser);
+        this.memeMasterGain.connect(this.callStreamDest);
         this.memeMasterGain.connect(ctx.destination);
 
         this.ringMasterGain = ctx.createGain();
@@ -1150,6 +1180,44 @@
         this.ringMasterGain.connect(ctx.destination);
 
         this.startVisualizerLoop();
+      },
+
+      getOutgoingStream() {
+        this.ensureContext();
+        if (this.callStreamDest && this.callStreamDest.stream) {
+          return this.callStreamDest.stream;
+        }
+        return this.rawStream || new MediaStream();
+      },
+
+      attachRemoteStream(stream) {
+        const remoteEl = document.getElementById('remote-call-audio');
+        if (remoteEl) {
+          remoteEl.srcObject = stream;
+          remoteEl.muted = appState.audio.deafened;
+          remoteEl.volume = Math.max(0, Math.min(1, appState.audio.outVolume));
+          remoteEl.play().catch(() => {});
+        }
+        try {
+          const ctx = this.ensureContext();
+          if (this.remoteSourceNode) {
+            try { this.remoteSourceNode.disconnect(); } catch (e) {}
+          }
+          this.remoteSourceNode = ctx.createMediaStreamSource(stream);
+          this.remoteSourceNode.connect(this.masterAnalyser);
+        } catch (e) {}
+      },
+
+      detachRemoteStream() {
+        const remoteEl = document.getElementById('remote-call-audio');
+        if (remoteEl) {
+          remoteEl.pause();
+          remoteEl.srcObject = null;
+        }
+        if (this.remoteSourceNode) {
+          try { this.remoteSourceNode.disconnect(); } catch (e) {}
+          this.remoteSourceNode = null;
+        }
       },
 
       createImpulseResponse(seconds = 2.2, decay = 2.5) {
@@ -1408,6 +1476,7 @@
         // Dry path
         this.fxInputNode.connect(this.fxDryGain);
         this.fxDryGain.connect(this.masterAnalyser);
+        this.fxDryGain.connect(this.callStreamDest);
         this.fxDryGain.connect(this.monitorGainNode);
 
         // Wet FX path
@@ -1422,15 +1491,18 @@
         this.fxDelay.connect(this.fxFeedback);
         this.fxFeedback.connect(this.fxDelay);
         this.fxDelay.connect(this.masterAnalyser);
+        this.fxDelay.connect(this.callStreamDest);
         this.fxDelay.connect(this.monitorGainNode);
 
         this.fxWetGain.connect(this.masterAnalyser);
+        this.fxWetGain.connect(this.callStreamDest);
         this.fxWetGain.connect(this.monitorGainNode);
 
         // Reverb send
         this.fxInputNode.connect(this.reverbConvolver);
         this.reverbConvolver.connect(this.reverbGain);
         this.reverbGain.connect(this.masterAnalyser);
+        this.reverbGain.connect(this.callStreamDest);
         this.reverbGain.connect(this.monitorGainNode);
 
         this.monitorGainNode.connect(ctx.destination);
@@ -1466,9 +1538,14 @@
         const effectiveGain = (a.muted || pttBlocked) ? 0 : a.micGain;
         this.micGainNode.gain.setTargetAtTime(effectiveGain, now, 0.015);
 
-        // Monitor Gain
+        // Monitor Gain & Remote Call Audio Volume
         const monVol = (a.monitor && !a.deafened) ? a.outVolume : 0;
         this.monitorGainNode.gain.setTargetAtTime(monVol, now, 0.02);
+        const remoteEl = document.getElementById('remote-call-audio');
+        if (remoteEl) {
+          remoteEl.muted = a.deafened;
+          remoteEl.volume = Math.max(0, Math.min(1, a.outVolume));
+        }
 
         // Meme & Ringtone volume
         if (this.memeMasterGain) {
@@ -2016,6 +2093,371 @@
       }
     };
 
+
+    /* =========================================================================
+       REAL INTERNET P2P NETWORKING (PeerJS WebRTC — Audio + Friend Requests)
+       ========================================================================= */
+    const P2PNetwork = {
+      peer: null,
+      ready: false,
+      activeMediaCall: null,
+      pendingMediaCall: null,
+      dataConns: new Map(),
+
+      peerIdFor(username) {
+        const clean = String(username || '').trim().toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_-]/g, '');
+        return 'vorvex-user-' + clean;
+      },
+
+      setStatusUI(state, label) {
+        const dot = document.getElementById('p2p-status-dot');
+        const text = document.getElementById('p2p-status-text');
+        if (!dot || !text) return;
+        if (state === 'online') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          text.textContent = label || 'Red Global ✓';
+        } else if (state === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          text.textContent = label || 'Modo Local';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          text.textContent = label || 'Conectando...';
+        }
+      },
+
+      connect(user) {
+        this.disconnect();
+        if (typeof Peer === 'undefined') {
+          this.setStatusUI('error', 'Sin PeerJS');
+          return;
+        }
+        const myPeerId = this.peerIdFor(user.username);
+        this.setStatusUI('connecting', 'Conectando P2P...');
+        try {
+          this.peer = new Peer(myPeerId, {
+            debug: 0,
+            config: {
+              iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'stun:stun2.l.google.com:19302' },
+                { urls: 'stun:stun3.l.google.com:19302' }
+              ]
+            }
+          });
+
+          this.peer.on('open', () => {
+            this.ready = true;
+            this.setStatusUI('online', 'Red Global ✓');
+            showToast(`Conectado a la red global como @${user.username}`, 'success');
+            this.checkInviteParam();
+          });
+
+          this.peer.on('connection', (conn) => {
+            this.setupDataConn(conn);
+          });
+
+          this.peer.on('call', (mediaCall) => {
+            if (appState.call.status === 'active') {
+              mediaCall.close();
+              return;
+            }
+            this.pendingMediaCall = mediaCall;
+            const meta = mediaCall.metadata || {};
+            const callerUsername = meta.username || mediaCall.peer.replace(/^vorvex-user-/, '');
+            const callerObj = {
+              username: callerUsername,
+              displayName: meta.displayName || callerUsername,
+              color: meta.color || 'from-cyan-500 to-indigo-500',
+              online: true,
+              isRealP2P: true
+            };
+            mediaCall.on('close', () => {
+              if (this.pendingMediaCall === mediaCall || this.activeMediaCall === mediaCall) {
+                hangupCall(false);
+              }
+            });
+            triggerIncomingCall(callerObj);
+          });
+
+          this.peer.on('error', (err) => {
+            if (err && err.type === 'unavailable-id') {
+              this.setStatusUI('error', 'Usuario ya abierto');
+              showToast('Este @usuario ya está abierto en otra pestaña o dispositivo.', 'warning');
+            } else if (err && err.type === 'peer-unavailable') {
+              showToast('Tu amigo no está conectado ahora mismo (pídele que abra la página con su @usuario).', 'warning');
+              if (appState.call.status === 'calling') {
+                hangupCall(false);
+              }
+            } else {
+              this.setStatusUI('error', 'Red local');
+            }
+          });
+
+          this.peer.on('disconnected', () => {
+            this.ready = false;
+            this.setStatusUI('connecting', 'Reconectando...');
+            if (appState.audio.autoReconnect && this.peer && !this.peer.destroyed) {
+              setTimeout(() => {
+                try { this.peer.reconnect(); } catch (e) {}
+              }, 2000);
+            }
+          });
+        } catch (e) {
+          this.setStatusUI('error', 'Modo Local');
+        }
+      },
+
+      disconnect() {
+        this.ready = false;
+        if (this.activeMediaCall) { try { this.activeMediaCall.close(); } catch (e) {} }
+        if (this.pendingMediaCall) { try { this.pendingMediaCall.close(); } catch (e) {} }
+        this.activeMediaCall = null;
+        this.pendingMediaCall = null;
+        this.dataConns.forEach(c => { try { c.close(); } catch (e) {} });
+        this.dataConns.clear();
+        if (this.peer) {
+          try { this.peer.destroy(); } catch (e) {}
+          this.peer = null;
+        }
+      },
+
+      setupDataConn(conn) {
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object' || !appState.currentUser) return;
+          if (msg.type === 'ping_profile') {
+            conn.send({
+              type: 'pong_profile',
+              user: {
+                username: appState.currentUser.username,
+                displayName: appState.currentUser.username,
+                color: appState.currentUser.color || 'from-indigo-500 to-cyan-400',
+                status: 'En línea (Internet P2P)',
+                online: true,
+                isRealP2P: true
+              }
+            });
+          } else if (msg.type === 'friend_request' && msg.from) {
+            const u = { ...msg.from, online: true, isRealP2P: true };
+            if (!appState.social.incomingRequests.some(r => r.username === u.username) &&
+                !appState.social.friends.some(f => f.username === u.username)) {
+              appState.social.incomingRequests.unshift(u);
+              saveUserSocial();
+              renderSocialPanels();
+              AudioEngine.playSoftChime(true);
+              showToast(`¡@${u.username} te envió una solicitud de amistad!`, 'success');
+            }
+          } else if (msg.type === 'friend_accept' && msg.from) {
+            const u = { ...msg.from, online: true, isRealP2P: true };
+            appState.social.outgoingRequests = appState.social.outgoingRequests.filter(r => r.username !== u.username);
+            if (!appState.social.friends.some(f => f.username === u.username)) {
+              appState.social.friends.unshift(u);
+            }
+            saveUserSocial();
+            renderSocialPanels();
+            AudioEngine.playSoftChime(true);
+            showToast(`¡@${u.username} aceptó tu solicitud! Ya puedes llamarle.`, 'success');
+          } else if (msg.type === 'call_end') {
+            if (appState.call.status !== 'idle') hangupCall(false);
+          } else if (msg.type === 'meme_notify' && msg.label) {
+            const banner = document.getElementById('meme-live-banner');
+            if (banner) {
+              banner.textContent = `${msg.emoji || '🎉'} ${msg.from || 'Tu amigo'}: ${msg.label}`;
+              banner.classList.remove('opacity-0');
+              clearTimeout(banner._t);
+              banner._t = setTimeout(() => banner.classList.add('opacity-0'), 1800);
+            }
+          }
+        });
+        conn.on('close', () => this.dataConns.delete(conn.peer));
+        this.dataConns.set(conn.peer, conn);
+      },
+
+      sendData(targetUsername, payload, onOpenCb, onErrorCb) {
+        if (!this.peer || !this.ready) {
+          if (onErrorCb) onErrorCb('not_ready');
+          return;
+        }
+        const targetId = this.peerIdFor(targetUsername);
+        const existing = this.dataConns.get(targetId);
+        if (existing && existing.open) {
+          existing.send(payload);
+          if (onOpenCb) onOpenCb(existing);
+          return;
+        }
+        try {
+          const conn = this.peer.connect(targetId, { reliable: true });
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              if (onErrorCb) onErrorCb('timeout');
+            }
+          }, 4500);
+          this.setupDataConn(conn);
+          conn.on('open', () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            conn.send(payload);
+            if (onOpenCb) onOpenCb(conn);
+          });
+          conn.on('error', () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (onErrorCb) onErrorCb('error');
+          });
+        } catch (e) {
+          if (onErrorCb) onErrorCb('exception');
+        }
+      },
+
+      lookupUser(rawUsername) {
+        const clean = rawUsername.trim().toLowerCase().replace(/^@/, '');
+        const resBox = document.getElementById('p2p-search-result');
+        if (!resBox) return;
+        if (!clean || clean.length < 2) {
+          showToast('Escribe el @usuario exacto de tu amigo.', 'warning');
+          return;
+        }
+        if (appState.currentUser && clean === appState.currentUser.username) {
+          resBox.classList.remove('hidden');
+          resBox.innerHTML = `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200">Ese es tu propio usuario (@${clean}).</div>`;
+          return;
+        }
+
+        resBox.classList.remove('hidden');
+        resBox.innerHTML = `<div class="p-2.5 rounded-xl glass-soft text-xs text-cyan-200 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> Buscando a @${clean} en la red global...</div>`;
+
+        if (!this.peer || !this.ready) {
+          resBox.innerHTML = `<div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-xs text-rose-200">Esperando conexión a la red global P2P... intenta en 2 segundos.</div>`;
+          return;
+        }
+
+        const targetId = this.peerIdFor(clean);
+        let found = false;
+        const conn = this.peer.connect(targetId, { reliable: true });
+        const timeout = setTimeout(() => {
+          if (!found) {
+            resBox.innerHTML = `
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-white/10 space-y-2">
+                <div class="text-xs text-amber-200 font-semibold">@${clean} no aparece en línea ahora mismo.</div>
+                <p class="text-[10px] text-slate-400 leading-relaxed">Asegúrate de que tu amigo haya entrado al enlace e iniciado sesión con el usuario exacto <strong>@${clean}</strong>.</p>
+                <button type="button" data-send-req="${clean}" class="w-full py-1.5 rounded-lg bg-indigo-500/25 hover:bg-indigo-500 text-indigo-200 hover:text-white text-[11px] font-bold transition">
+                  Enviar solicitud de todas formas
+                </button>
+              </div>`;
+          }
+        }, 4200);
+
+        this.setupDataConn(conn);
+        conn.on('open', () => {
+          conn.send({ type: 'ping_profile' });
+        });
+        conn.on('data', (msg) => {
+          if (msg && msg.type === 'pong_profile' && msg.user && !found) {
+            found = true;
+            clearTimeout(timeout);
+            const u = msg.user;
+            resBox.innerHTML = `
+              <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-8 h-8 rounded-full bg-gradient-to-br ${u.color || 'from-cyan-500 to-indigo-500'} flex items-center justify-center text-xs font-bold text-white shrink-0">
+                    ${u.displayName.slice(0, 1).toUpperCase()}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-white truncate">@${u.username}</div>
+                    <div class="text-[10px] text-emerald-300">● En línea ahora (P2P Real)</div>
+                  </div>
+                </div>
+                <button type="button" data-send-req="${u.username}" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold shrink-0 transition">
+                  + Agregar
+                </button>
+              </div>`;
+          }
+        });
+      },
+
+      callFriend(friend) {
+        if (!this.peer || !this.ready) {
+          showToast('Conectando a la red P2P... intenta de nuevo en unos segundos.', 'warning');
+          return false;
+        }
+        const targetId = this.peerIdFor(friend.username);
+        const stream = AudioEngine.getOutgoingStream();
+        const mediaCall = this.peer.call(targetId, stream, {
+          metadata: {
+            username: appState.currentUser.username,
+            displayName: appState.currentUser.username,
+            color: appState.currentUser.color || 'from-indigo-500 to-cyan-400'
+          }
+        });
+        if (!mediaCall) {
+          showToast('No se pudo iniciar la llamada P2P.', 'error');
+          return false;
+        }
+        this.activeMediaCall = mediaCall;
+        mediaCall.on('stream', (remoteStream) => {
+          AudioEngine.attachRemoteStream(remoteStream);
+          if (appState.call.status !== 'active') {
+            connectActiveCall(friend);
+          }
+        });
+        mediaCall.on('close', () => {
+          if (this.activeMediaCall === mediaCall) {
+            hangupCall(false);
+          }
+        });
+        mediaCall.on('error', () => {
+          showToast(`No se pudo conectar con @${friend.username}. Verifica que esté en línea.`, 'warning');
+          hangupCall(false);
+        });
+        return true;
+      },
+
+      answerPendingCall() {
+        if (!this.pendingMediaCall) return false;
+        const mediaCall = this.pendingMediaCall;
+        this.pendingMediaCall = null;
+        this.activeMediaCall = mediaCall;
+        const stream = AudioEngine.getOutgoingStream();
+        mediaCall.answer(stream);
+        mediaCall.on('stream', (remoteStream) => {
+          AudioEngine.attachRemoteStream(remoteStream);
+        });
+        mediaCall.on('close', () => {
+          if (this.activeMediaCall === mediaCall) {
+            hangupCall(false);
+          }
+        });
+        return true;
+      },
+
+      closeCalls(peerUsername) {
+        if (this.activeMediaCall) { try { this.activeMediaCall.close(); } catch (e) {} this.activeMediaCall = null; }
+        if (this.pendingMediaCall) { try { this.pendingMediaCall.close(); } catch (e) {} this.pendingMediaCall = null; }
+        AudioEngine.detachRemoteStream();
+        if (peerUsername) {
+          this.sendData(peerUsername, { type: 'call_end' });
+        }
+      },
+
+      checkInviteParam() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const addUser = params.get('add');
+          if (addUser && appState.currentUser && addUser.toLowerCase() !== appState.currentUser.username) {
+            const input = document.getElementById('search-user-input');
+            if (input) input.value = addUser;
+            const addTab = document.getElementById('social-tab-add');
+            if (addTab) addTab.click();
+            this.lookupUser(addUser);
+          }
+        } catch (e) {}
+      }
+    };
+
     /* =========================================================================
        AUTH LOGIC (REGISTER FIRST -> REDIRECT TO LOGIN -> ENTER APP)
        ========================================================================= */
@@ -2093,6 +2535,7 @@
       if (syncChannel) {
         syncChannel.postMessage({ type: 'presence', user: { username: user.username, displayName: user.username, color: user.color, status: 'En línea (Otra pestaña)', online: true } });
       }
+      P2PNetwork.connect(user);
     }
 
     /* =========================================================================
@@ -2275,8 +2718,29 @@
         });
       }
 
+      // Send over real internet P2P if not a demo bot
+      const isDemoBot = DIRECTORY_USERS.some(u => u.username === clean);
+      if (!isDemoBot && appState.currentUser) {
+        P2PNetwork.sendData(
+          clean,
+          {
+            type: 'friend_request',
+            from: {
+              username: appState.currentUser.username,
+              displayName: appState.currentUser.username,
+              color: appState.currentUser.color || 'from-indigo-500 to-cyan-400',
+              status: 'En línea (P2P Real)',
+              online: true,
+              isRealP2P: true
+            }
+          },
+          () => showToast(`¡Solicitud entregada en vivo a @${clean}!`, 'success'),
+          () => showToast(`Solicitud guardada. Pide a @${clean} que abra el enlace y vuelva a intentar si no la ve.`, 'info')
+        );
+      }
+
       // If it's a directory user, auto-accept after 2.6 seconds for smooth instant demo
-      if (DIRECTORY_USERS.some(u => u.username === clean)) {
+      if (isDemoBot) {
         setTimeout(() => {
           const idx = appState.social.outgoingRequests.findIndex(r => r.username === clean);
           if (idx !== -1) {
@@ -2324,12 +2788,18 @@
         });
       }
 
-      // Simulated friend answers smoothly after 3.2 seconds
-      appState.call.callTimeout = setTimeout(() => {
-        if (appState.call.status === 'calling' && appState.call.peer?.username === friend.username) {
-          connectActiveCall(friend);
-        }
-      }, 3200);
+      const isDemoBot = DIRECTORY_USERS.some(u => u.username === friend.username);
+      if (isDemoBot) {
+        // Simulated friend answers smoothly after 3.2 seconds
+        appState.call.callTimeout = setTimeout(() => {
+          if (appState.call.status === 'calling' && appState.call.peer?.username === friend.username) {
+            connectActiveCall(friend);
+          }
+        }, 3200);
+      } else {
+        // Real internet WebRTC call via PeerJS
+        P2PNetwork.callFriend(friend);
+      }
     }
 
     function triggerIncomingCall(caller) {
@@ -2359,6 +2829,7 @@
       if (!appState.audio.micActive) {
         await AudioEngine.initMicrophone();
       }
+      P2PNetwork.answerPendingCall();
       connectActiveCall(peer);
       if (syncChannel && appState.currentUser && peer) {
         syncChannel.postMessage({ type: 'call_accept', to: peer.username, from: appState.currentUser.username });
@@ -2373,6 +2844,7 @@
       appState.call.peer = null;
       updateCallStageUI();
       showToast('Llamada rechazada', 'info');
+      P2PNetwork.closeCalls(peer?.username);
       if (syncChannel && appState.currentUser && peer) {
         syncChannel.postMessage({ type: 'call_end', to: peer.username, from: appState.currentUser.username });
       }
@@ -2430,6 +2902,7 @@
       updateCallStageUI();
       showToast('Llamada finalizada', 'info');
 
+      P2PNetwork.closeCalls(notifyPeer ? peer?.username : null);
       if (notifyPeer && syncChannel && appState.currentUser && peer) {
         syncChannel.postMessage({ type: 'call_end', to: peer.username, from: appState.currentUser.username });
       }
@@ -2678,6 +3151,7 @@
       // Logout
       document.getElementById('btn-logout').addEventListener('click', () => {
         if (appState.call.status !== 'idle') hangupCall(true);
+        P2PNetwork.disconnect();
         appState.currentUser = null;
         try { localStorage.removeItem(STORAGE_KEYS.SESSION); } catch (e) {}
         document.getElementById('main-app').classList.add('hidden-view');
@@ -2730,6 +3204,19 @@
             renderSocialPanels();
             AudioEngine.playSoftChime(true);
             showToast(`Ahora eres amigo de ${user.displayName} (@${user.username})`, 'success');
+            if (appState.currentUser) {
+              P2PNetwork.sendData(user.username, {
+                type: 'friend_accept',
+                from: {
+                  username: appState.currentUser.username,
+                  displayName: appState.currentUser.username,
+                  color: appState.currentUser.color || 'from-indigo-500 to-cyan-400',
+                  status: 'En línea (P2P Real)',
+                  online: true,
+                  isRealP2P: true
+                }
+              });
+            }
           }
           return;
         }
@@ -2975,6 +3462,50 @@
           clearTimeout(banner._t);
           banner._t = setTimeout(() => banner.classList.add('opacity-0'), 1500);
         }
+        if (appState.call.status === 'active' && appState.call.peer && meme && appState.currentUser) {
+          P2PNetwork.sendData(appState.call.peer.username, {
+            type: 'meme_notify',
+            from: '@' + appState.currentUser.username,
+            emoji: meme.emoji,
+            label: meme.label
+          });
+        }
+      });
+
+      // Copy Invite Link button
+      document.getElementById('btn-copy-invite').addEventListener('click', () => {
+        if (!appState.currentUser) return;
+        const base = window.location.origin && window.location.origin !== 'null'
+          ? window.location.origin + window.location.pathname
+          : 'https://jesuspena1511-ctrl.github.io/vorvex/';
+        const link = `${base}?add=${encodeURIComponent(appState.currentUser.username)}`;
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = link;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          ta.remove();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+        showToast(`Enlace copiado: compártelo con tu amigo (@${appState.currentUser.username})`, 'success');
+      });
+
+      // Live P2P Lookup button & delegated click inside result box
+      document.getElementById('btn-p2p-lookup').addEventListener('click', () => {
+        const input = document.getElementById('search-user-input');
+        P2PNetwork.lookupUser(input ? input.value : '');
+      });
+      document.getElementById('p2p-search-result').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-send-req]');
+        if (!btn) return;
+        sendFriendRequest(btn.dataset.sendReq);
       });
 
       // Connection & Ringtone Controls

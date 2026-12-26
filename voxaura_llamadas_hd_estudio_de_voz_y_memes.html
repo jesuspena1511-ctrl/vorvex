@@ -1,0 +1,3057 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxAura — Llamadas HD, Estudio de Voz y Memes</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      margin: 0;
+      background-color: #070913;
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* Aurora animated background */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.22), transparent 42%),
+                  radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.16), transparent 45%),
+                  radial-gradient(circle at 50% 90%, rgba(14, 165, 233, 0.18), transparent 48%),
+                  #070913;
+    }
+    .aurora-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(80px);
+      opacity: 0.4;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 380px;
+      height: 380px;
+      background: #6366f1;
+      top: -120px;
+      left: -80px;
+    }
+    .orb-2 {
+      width: 340px;
+      height: 340px;
+      background: #ec4899;
+      bottom: -100px;
+      right: -80px;
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 280px;
+      height: 280px;
+      background: #06b6d4;
+      top: 40%;
+      left: 55%;
+      animation-delay: -11s;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -25px) scale(1.12); }
+    }
+    /* Glassmorphism panels */
+    .glass {
+      background: rgba(15, 20, 36, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .glass-soft {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.48);
+    }
+    /* Custom range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    /* Toggle switch */
+    .toggle-track {
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      position: relative;
+      transition: background 0.2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-track.active {
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      box-shadow: 0 0 14px rgba(99, 102, 241, 0.5);
+    }
+    .toggle-knob {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .toggle-track.active .toggle-knob {
+      transform: translateX(18px);
+    }
+    /* Pulse rings for calling */
+    @keyframes ringPulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .call-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      animation: ringPulse 2.1s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+      pointer-events: none;
+    }
+    .call-ring.delay {
+      animation-delay: 0.7s;
+    }
+    /* Meme button pop */
+    .meme-btn {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .meme-btn:active, .meme-btn.firing {
+      transform: scale(0.94);
+      box-shadow: 0 0 22px rgba(236, 72, 153, 0.55);
+      border-color: rgba(236, 72, 153, 0.8);
+    }
+    .hidden-view {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora-bg">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ==================== AUTH SCREEN (REGISTER -> LOGIN) ==================== -->
+  <div id="auth-screen" class="relative z-10 min-h-screen flex items-center justify-center p-4">
+    <div class="glass rounded-3xl w-full max-w-md p-6 sm:p-8 relative overflow-hidden">
+      <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-500 via-cyan-400 to-pink-500"></div>
+
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30 mb-3">
+          <i data-lucide="phone-call" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-indigo-200 bg-clip-text text-transparent">
+          VoxAura
+        </h1>
+        <p id="auth-subtitle" class="text-sm text-slate-400 mt-1">
+          Crea tu cuenta para empezar a llamar con voz de estudio
+        </p>
+      </div>
+
+      <!-- Auth Mode Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/70 border border-white/10 mb-6">
+        <button id="tab-register" type="button" class="py-2 text-sm font-semibold rounded-lg transition bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow">
+          Crear Cuenta
+        </button>
+        <button id="tab-login" type="button" class="py-2 text-sm font-semibold rounded-lg transition text-slate-400 hover:text-white">
+          Iniciar Sesión
+        </button>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <form id="register-form" class="space-y-4">
+        <div>
+          <label for="reg-username" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Nombre de usuario
+          </label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">@</span>
+            <input id="reg-username" type="text" required minlength="3" maxlength="20" autocomplete="username"
+              placeholder="tu_usuario"
+              class="w-full pl-8 pr-4 py-3 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-sm" />
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Tus amigos te encontrarán usando este usuario.</p>
+        </div>
+
+        <div>
+          <label for="reg-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Contraseña
+          </label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="reg-password" type="password" required minlength="4" autocomplete="new-password"
+              placeholder="Mínimo 4 caracteres"
+              class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Elige tu color de avatar
+          </label>
+          <div id="avatar-color-picker" class="flex items-center gap-2.5">
+            <button type="button" data-color="from-indigo-500 to-cyan-400" class="color-swatch w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 ring-2 ring-white ring-offset-2 ring-offset-slate-900 transition"></button>
+            <button type="button" data-color="from-pink-500 to-rose-400" class="color-swatch w-8 h-8 rounded-full bg-gradient-to-br from-pink-500 to-rose-400 opacity-75 hover:opacity-100 transition"></button>
+            <button type="button" data-color="from-emerald-500 to-teal-400" class="color-swatch w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-400 opacity-75 hover:opacity-100 transition"></button>
+            <button type="button" data-color="from-amber-500 to-orange-500" class="color-swatch w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 opacity-75 hover:opacity-100 transition"></button>
+            <button type="button" data-color="from-violet-500 to-fuchsia-500" class="color-swatch w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 opacity-75 hover:opacity-100 transition"></button>
+          </div>
+        </div>
+
+        <div id="reg-error" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-500 hover:brightness-110 active:scale-[0.99] transition shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          Crear Cuenta y Continuar
+        </button>
+      </form>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" class="space-y-4 hidden-view">
+        <div id="login-banner" class="hidden text-xs text-emerald-200 bg-emerald-500/15 border border-emerald-500/30 rounded-xl px-3 py-2.5 flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+          <span>¡Cuenta creada con éxito! Ahora inicia sesión con tu usuario y contraseña.</span>
+        </div>
+
+        <div>
+          <label for="login-username" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Usuario
+          </label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">@</span>
+            <input id="login-username" type="text" required autocomplete="username"
+              placeholder="tu_usuario"
+              class="w-full pl-8 pr-4 py-3 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Contraseña
+          </label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="login-password" type="password" required autocomplete="current-password"
+              placeholder="Tu contraseña"
+              class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 text-sm" />
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-500 to-indigo-500 hover:brightness-110 active:scale-[0.99] transition shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          Entrar a VoxAura
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+        <span class="flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i> Voz Hermosa AI DSP</span>
+        <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-400"></i> Audio en Vivo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP HUB ==================== -->
+  <div id="main-app" class="relative z-10 min-h-screen flex flex-col hidden-view">
+    <!-- Top Header -->
+    <header class="glass sticky top-0 z-30 border-b border-white/10 px-4 py-3">
+      <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-md shadow-indigo-500/30">
+            <i data-lucide="phone-call" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-base tracking-tight text-white">VoxAura</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">HD Studio</span>
+            </div>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Llamadas fluidas, aislamiento de voz y soundboard</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Mic quick connect button -->
+          <button id="btn-mic-init" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 transition">
+            <span id="mic-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="mic-status-label">Activar Micro</span>
+          </button>
+
+          <!-- Simulate Incoming Call button -->
+          <button id="btn-sim-incoming" type="button" title="Probar llamada entrante y tono de llamada"
+            class="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 transition">
+            <i data-lucide="phone-incoming" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">Probar Llamada Entrante</span>
+          </button>
+
+          <!-- User Profile Chip -->
+          <div class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl glass-soft">
+            <div id="header-avatar" class="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center text-xs font-bold text-white">U</div>
+            <div class="leading-tight">
+              <div id="header-username" class="text-xs font-bold text-white">@usuario</div>
+              <div class="text-[10px] text-emerald-400 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> En línea
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-logout" type="button" title="Cerrar sesión"
+            class="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 hover:border-rose-500/30 text-slate-300 hover:text-rose-300 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Workspace -->
+    <main class="max-w-[1440px] w-full mx-auto flex-1 p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT COLUMN: FRIENDS & REQUESTS (3 cols) -->
+      <section class="lg:col-span-3 glass rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-cyan-400"></i>
+            Comunidad
+          </h2>
+          <span id="online-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">0 amigos</span>
+        </div>
+
+        <!-- Social Sub-tabs -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900/70 border border-white/5 text-xs font-semibold">
+          <button id="social-tab-friends" type="button" class="py-1.5 rounded-lg bg-indigo-500/30 text-white transition">Amigos</button>
+          <button id="social-tab-requests" type="button" class="py-1.5 rounded-lg text-slate-400 hover:text-white transition relative">
+            Solicitudes
+            <span id="req-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-pink-500 text-[10px] font-bold text-white flex items-center justify-center">0</span>
+          </button>
+          <button id="social-tab-add" type="button" class="py-1.5 rounded-lg text-slate-400 hover:text-white transition">Buscar</button>
+        </div>
+
+        <!-- TAB 1: FRIENDS LIST -->
+        <div id="panel-friends" class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- TAB 2: FRIEND REQUESTS -->
+        <div id="panel-requests" class="space-y-3 max-h-[540px] overflow-y-auto pr-1 hidden-view">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Recibidas</div>
+            <div id="incoming-requests-list" class="space-y-2"></div>
+          </div>
+          <div class="pt-2 border-t border-white/10">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Enviadas</div>
+            <div id="outgoing-requests-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: SEARCH & ADD BY USERNAME -->
+        <div id="panel-add" class="space-y-3 hidden-view">
+          <form id="add-friend-form" class="space-y-2">
+            <label for="search-user-input" class="block text-xs text-slate-300 font-medium">
+              Enviar solicitud por usuario
+            </label>
+            <div class="flex gap-1.5">
+              <div class="relative flex-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">@</span>
+                <input id="search-user-input" type="text" placeholder="ej: sofia.luna"
+                  class="w-full pl-7 pr-3 py-2 rounded-xl bg-slate-900/80 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+              </div>
+              <button type="submit"
+                class="px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-xs font-bold hover:brightness-110 transition shrink-0">
+                Enviar
+              </button>
+            </div>
+          </form>
+
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Personas disponibles</div>
+            <div id="discover-users-list" class="space-y-2 max-h-[400px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER COLUMN: CALL STAGE & LIVE AUDIO VISUALIZER (5 cols) -->
+      <section class="lg:col-span-5 glass rounded-2xl p-5 flex flex-col justify-between min-h-[580px] relative overflow-hidden">
+        <!-- Top Telemetry Bar -->
+        <div class="flex items-center justify-between gap-2 flex-wrap pb-3 border-b border-white/10">
+          <div class="flex items-center gap-2">
+            <span id="call-state-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800/90 text-slate-300 border border-white/10">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span> En espera
+            </span>
+            <span id="call-timer" class="text-xs font-mono text-cyan-300 font-bold hidden">00:00</span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-medium text-slate-300">
+            <span id="stat-ping" class="px-2 py-1 rounded-lg bg-white/5 border border-white/5 flex items-center gap-1">
+              <i data-lucide="wifi" class="w-3 h-3 text-emerald-400"></i> 18 ms
+            </span>
+            <span id="stat-codec" class="px-2 py-1 rounded-lg bg-white/5 border border-white/5">Opus 64k</span>
+            <span id="gate-live-pill" class="px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-200">
+              Solo voz: Listo
+            </span>
+          </div>
+        </div>
+
+        <!-- Center Stage Content -->
+        <div class="flex-1 flex flex-col items-center justify-center py-6 text-center relative">
+          <!-- IDLE STATE -->
+          <div id="stage-idle" class="flex flex-col items-center max-w-sm">
+            <div class="relative mb-5">
+              <div id="idle-user-ring" class="w-28 h-28 rounded-full bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 p-1 shadow-2xl shadow-indigo-500/30 transition-transform duration-100">
+                <div class="w-full h-full rounded-full bg-slate-950 flex items-center justify-center">
+                  <i data-lucide="headphones" class="w-11 h-11 text-cyan-300"></i>
+                </div>
+              </div>
+            </div>
+            <h3 class="text-xl font-extrabold text-white">Listo para llamar</h3>
+            <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+              Elige un amigo de tu lista para iniciar una llamada HD, o activa tu micrófono y prueba <strong class="text-cyan-300">Voz Hermosa</strong>, cambiadores de voz y memes en vivo.
+            </p>
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <button id="btn-quick-call-first" type="button"
+                class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white text-xs font-bold shadow-lg shadow-emerald-500/25 flex items-center gap-2 transition">
+                <i data-lucide="phone-call" class="w-4 h-4"></i>
+                Llamar a un amigo
+              </button>
+              <button id="btn-test-voice-loop" type="button"
+                class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold flex items-center gap-2 transition">
+                <i data-lucide="ear" class="w-4 h-4 text-cyan-300"></i>
+                Escuchar mi voz
+              </button>
+            </div>
+          </div>
+
+          <!-- ACTIVE / CALLING STATE -->
+          <div id="stage-active-call" class="hidden-view flex flex-col items-center w-full">
+            <div class="relative mb-5">
+              <div class="call-ring"></div>
+              <div class="call-ring delay"></div>
+              <div id="active-callee-avatar" class="relative z-10 w-28 h-28 rounded-full bg-gradient-to-br from-pink-500 to-indigo-500 flex items-center justify-center text-3xl font-extrabold text-white shadow-2xl border-4 border-slate-950 transition-transform duration-100">
+                S
+              </div>
+            </div>
+            <h3 id="active-callee-name" class="text-xl font-extrabold text-white">Sofía Luna</h3>
+            <p id="active-callee-handle" class="text-xs text-cyan-300 font-medium mt-0.5">@sofia.luna</p>
+            <p id="active-call-status-text" class="text-xs text-slate-400 mt-1.5">Llamando...</p>
+
+            <!-- Active Voice Effect Pill -->
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <span id="active-voice-pill" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-300"></i> Voz: Voz Hermosa
+              </span>
+              <span id="active-noise-pill" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 flex items-center gap-1.5">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Fondo aislado
+              </span>
+            </div>
+
+            <!-- Last meme played indicator -->
+            <div id="meme-live-banner" class="mt-3 h-6 text-xs font-bold text-pink-300 opacity-0 transition-opacity duration-200"></div>
+          </div>
+        </div>
+
+        <!-- Live Audio Spectrum Visualizer -->
+        <div class="w-full rounded-2xl bg-slate-950/80 border border-white/10 p-3 mb-4">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="activity" class="w-3.5 h-3.5 text-cyan-400"></i>
+              Espectro de Voz y Sonidos en Vivo
+            </span>
+            <span id="vu-db-label" class="font-mono text-slate-300">-60 dB</span>
+          </div>
+          <canvas id="audio-visualizer" class="w-full h-20 rounded-xl block"></canvas>
+          <!-- Noise Gate Threshold visual meter -->
+          <div class="mt-2 relative h-2.5 rounded-full bg-slate-800 overflow-hidden">
+            <div id="vu-bar-fill" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500 transition-all duration-75"></div>
+            <div id="gate-threshold-marker" title="Umbral Puerta de Ruido" class="absolute top-0 bottom-0 w-0.5 bg-rose-400 shadow-[0_0_8px_#fb7185]" style="left: 25%;"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+            <span>Silencio / Fondo</span>
+            <span class="text-rose-400">▲ Umbral "Solo mi voz"</span>
+            <span>Voz clara</span>
+          </div>
+        </div>
+
+        <!-- Primary Call Action Controls -->
+        <div class="flex items-center justify-center gap-2.5 sm:gap-3 flex-wrap">
+          <button id="btn-mute" type="button" title="Silenciar micrófono"
+            class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white transition">
+            <i data-lucide="mic" class="w-5 h-5"></i>
+          </button>
+
+          <button id="btn-beauty-quick" type="button" title="Activar/Desactivar Voz Hermosa (Solo mi voz)"
+            class="px-3.5 h-12 rounded-2xl bg-gradient-to-r from-indigo-500/30 to-cyan-500/30 border border-cyan-400/40 text-cyan-100 text-xs font-bold flex items-center gap-2 hover:brightness-110 transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-cyan-300"></i>
+            <span>Voz Hermosa</span>
+          </button>
+
+          <button id="btn-monitor-quick" type="button" title="Escuchar mi propia voz en tiempo real"
+            class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center text-slate-200 transition">
+            <i data-lucide="ear" class="w-5 h-5"></i>
+          </button>
+
+          <button id="btn-deafen" type="button" title="Silenciar audio de llamada"
+            class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center text-slate-200 transition">
+            <i data-lucide="volume-2" class="w-5 h-5"></i>
+          </button>
+
+          <button id="btn-hangup" type="button" title="Colgar llamada"
+            class="hidden px-5 h-12 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-rose-600/30 transition">
+            <i data-lucide="phone-off" class="w-4 h-4"></i>
+            Colgar
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: AUDIO STUDIO, VOICE CHANGER, MEMES & CONNECTION SETTINGS (4 cols) -->
+      <section class="lg:col-span-4 glass rounded-2xl p-4 flex flex-col gap-3">
+        <!-- Studio Tabs -->
+        <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-900/80 border border-white/5 text-[11px] font-bold">
+          <button id="studio-tab-voice" type="button" class="py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow transition flex flex-col items-center gap-0.5">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+            <span>Micro</span>
+          </button>
+          <button id="studio-tab-changer" type="button" class="py-2 rounded-lg text-slate-400 hover:text-white transition flex flex-col items-center gap-0.5">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            <span>Voces</span>
+          </button>
+          <button id="studio-tab-memes" type="button" class="py-2 rounded-lg text-slate-400 hover:text-white transition flex flex-col items-center gap-0.5">
+            <i data-lucide="music" class="w-3.5 h-3.5"></i>
+            <span>Memes</span>
+          </button>
+          <button id="studio-tab-conn" type="button" class="py-2 rounded-lg text-slate-400 hover:text-white transition flex flex-col items-center gap-0.5">
+            <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+            <span>Conexión</span>
+          </button>
+        </div>
+
+        <!-- STUDIO TAB 1: MICRO & VOZ HERMOSA / AISLAMIENTO -->
+        <div id="studio-panel-voice" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+          <!-- Featured Master Card: Voz Hermosa -->
+          <div class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/15 to-cyan-500/20 border border-cyan-400/30">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-cyan-300"></i>
+                  Modo "Voz Hermosa"
+                </div>
+                <p class="text-[11px] text-slate-300 mt-0.5">Realza tu timbre vocal, da calidez de estudio y limpia el aire.</p>
+              </div>
+              <div id="toggle-beauty-voice" class="toggle-track active" role="switch" aria-checked="true" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Featured Master Card: Solo mi voz (Noise Gate) -->
+          <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                  <i data-lucide="shield" class="w-4 h-4 text-emerald-400"></i>
+                  Solo mi voz (Sin ruido de fondo)
+                </div>
+                <p class="text-[11px] text-slate-300 mt-0.5">Silencia ventiladores, teclados y ruido ambiente al instante.</p>
+              </div>
+              <div id="toggle-noise-gate" class="toggle-track active" role="switch" aria-checked="true" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                <span>Sensibilidad de aislamiento (Umbral)</span>
+                <span id="val-gate-thresh" class="font-mono text-emerald-300">-42 dB</span>
+              </div>
+              <input id="slider-gate-thresh" type="range" min="-65" max="-15" value="-42" step="1" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                <span>Suavidad de corte (Release)</span>
+                <span id="val-gate-release" class="font-mono text-emerald-300">180 ms</span>
+              </div>
+              <input id="slider-gate-release" type="range" min="40" max="500" value="180" step="10" />
+            </div>
+          </div>
+
+          <!-- Core Mic & Volume Sliders -->
+          <div class="p-3 rounded-xl glass-soft space-y-3">
+            <div>
+              <div class="flex justify-between text-xs text-slate-200 mb-1">
+                <span class="font-semibold">Ganancia de Micrófono</span>
+                <span id="val-mic-gain" class="font-mono text-cyan-300">115%</span>
+              </div>
+              <input id="slider-mic-gain" type="range" min="0" max="200" value="115" step="5" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-200 mb-1">
+                <span class="font-semibold">Volumen de Llamada</span>
+                <span id="val-out-vol" class="font-mono text-cyan-300">100%</span>
+              </div>
+              <input id="slider-out-vol" type="range" min="0" max="150" value="100" step="5" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-200 mb-1">
+                <span class="font-semibold">Filtro Anti-Viento / Golpes (High-Pass)</span>
+                <span id="val-highpass" class="font-mono text-cyan-300">95 Hz</span>
+              </div>
+              <input id="slider-highpass" type="range" min="20" max="240" value="95" step="5" />
+            </div>
+          </div>
+
+          <!-- 3-Band Studio Equalizer -->
+          <div class="p-3 rounded-xl glass-soft space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">Ecualizador Vocal (3 Bandas)</span>
+              <button id="btn-reset-eq" type="button" class="text-[11px] text-cyan-400 hover:underline">Restablecer</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-300 mb-1">
+                  <span>Graves</span>
+                  <span id="val-eq-low" class="font-mono">+2dB</span>
+                </div>
+                <input id="slider-eq-low" type="range" min="-12" max="12" value="2" step="1" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-300 mb-1">
+                  <span>Medios</span>
+                  <span id="val-eq-mid" class="font-mono">+1dB</span>
+                </div>
+                <input id="slider-eq-mid" type="range" min="-12" max="12" value="1" step="1" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-300 mb-1">
+                  <span>Brillo</span>
+                  <span id="val-eq-high" class="font-mono">+3dB</span>
+                </div>
+                <input id="slider-eq-high" type="range" min="-12" max="12" value="3" step="1" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Extra Pro Toggles -->
+          <div class="p-3 rounded-xl glass-soft space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-white">Compresor Vocal Suave</div>
+                <div class="text-[10px] text-slate-400">Evita gritos saturados y sube susurros</div>
+              </div>
+              <div id="toggle-compressor" class="toggle-track active" role="switch" aria-checked="true" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5">
+              <div>
+                <div class="text-xs font-semibold text-white">Escuchar mi voz (Monitor)</div>
+                <div class="text-[10px] text-slate-400">Usa audífonos para probar tus efectos</div>
+              </div>
+              <div id="toggle-monitor" class="toggle-track" role="switch" aria-checked="false" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5">
+              <div>
+                <div class="text-xs font-semibold text-white">Push-to-Talk (Espacio)</div>
+                <div class="text-[10px] text-slate-400">Mantén presionada la barra para hablar</div>
+              </div>
+              <div id="toggle-ptt" class="toggle-track" role="switch" aria-checked="false" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STUDIO TAB 2: VOICE CHANGER -->
+        <div id="studio-panel-changer" class="space-y-3 max-h-[540px] overflow-y-auto pr-1 hidden-view">
+          <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-400/20 text-xs text-slate-300 flex items-center justify-between gap-2">
+            <span>Cambia tu voz en vivo durante la llamada. Activa <strong class="text-cyan-300">Escuchar mi voz</strong> para probarla.</span>
+          </div>
+
+          <div id="voice-changer-grid" class="grid grid-cols-2 gap-2">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="p-3 rounded-xl glass-soft space-y-2.5">
+            <div>
+              <div class="flex justify-between text-xs text-slate-200 mb-1">
+                <span class="font-semibold">Intensidad del Efecto</span>
+                <span id="val-fx-intensity" class="font-mono text-pink-300">75%</span>
+              </div>
+              <input id="slider-fx-intensity" type="range" min="10" max="100" value="75" step="5" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-slate-200 mb-1">
+                <span class="font-semibold">Eco / Reverberación Extra</span>
+                <span id="val-reverb-mix" class="font-mono text-pink-300">0%</span>
+              </div>
+              <input id="slider-reverb-mix" type="range" min="0" max="100" value="0" step="5" />
+            </div>
+          </div>
+        </div>
+
+        <!-- STUDIO TAB 3: MEME SOUNDBOARD -->
+        <div id="studio-panel-memes" class="space-y-3 max-h-[540px] overflow-y-auto pr-1 hidden-view">
+          <div class="p-3 rounded-xl glass-soft">
+            <div class="flex justify-between text-xs text-slate-200 mb-1">
+              <span class="font-semibold flex items-center gap-1.5">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5 text-pink-400"></i>
+                Volumen de Memes y Sonidos
+              </span>
+              <span id="val-meme-vol" class="font-mono text-pink-300">85%</span>
+            </div>
+            <input id="slider-meme-vol" type="range" min="10" max="100" value="85" step="5" />
+          </div>
+
+          <div id="meme-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- STUDIO TAB 4: CONNECTION & RINGTONE SETTINGS -->
+        <div id="studio-panel-conn" class="space-y-3 max-h-[540px] overflow-y-auto pr-1 hidden-view">
+          <!-- Microphone Device Selector -->
+          <div class="p-3 rounded-xl glass-soft space-y-2">
+            <label for="select-mic-device" class="block text-xs font-bold text-white">Dispositivo de Micrófono</label>
+            <div class="flex gap-1.5">
+              <select id="select-mic-device"
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400">
+                <option value="default">Micrófono predeterminado del sistema</option>
+              </select>
+              <button id="btn-refresh-mics" type="button" title="Actualizar dispositivos"
+                class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Ringtone Selector -->
+          <div class="p-3 rounded-xl bg-gradient-to-br from-pink-500/10 to-indigo-500/10 border border-pink-400/20 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-pink-400"></i>
+                Tono de Llamada
+              </span>
+              <button id="btn-test-ringtone" type="button"
+                class="px-2.5 py-1 rounded-lg bg-pink-500/25 hover:bg-pink-500/40 text-pink-200 text-[11px] font-bold transition flex items-center gap-1">
+                <i data-lucide="play" class="w-3 h-3"></i> Probar
+              </button>
+            </div>
+            <select id="select-ringtone"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-pink-400">
+              <option value="brisa">✨ Brisa Estelar (Marimba suave y arpa)</option>
+              <option value="cristal">💎 Cristal Aurora (Campanas Rhodes)</option>
+              <option value="lofi">🌙 Lluvia Lo-Fi (Piano eléctrico cálido)</option>
+              <option value="neon">⚡ Pulso Neón (Sintetizador moderno)</option>
+            </select>
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                <span>Volumen del tono</span>
+                <span id="val-ring-vol" class="font-mono text-pink-300">75%</span>
+              </div>
+              <input id="slider-ring-vol" type="range" min="10" max="100" value="75" step="5" />
+            </div>
+          </div>
+
+          <!-- Network & Fluidity Controls -->
+          <div class="p-3 rounded-xl glass-soft space-y-2.5">
+            <div class="text-xs font-bold text-white">Fluidez y Calidad de Conexión</div>
+            <div>
+              <label for="select-bitrate" class="block text-[11px] text-slate-300 mb-1">Perfil de Audio (Códec Opus)</label>
+              <select id="select-bitrate"
+                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-400">
+                <option value="32">Ahorro de datos / Baja latencia (32 kbps)</option>
+                <option value="64" selected>Voz HD Balanceada (64 kbps)</option>
+                <option value="128">Estudio Ultra Cristalino (128 kbps)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5">
+              <div>
+                <div class="text-xs font-semibold text-white">Cancelación de Eco (AEC)</div>
+                <div class="text-[10px] text-slate-400">Evita que se repita el audio de tus parlantes</div>
+              </div>
+              <div id="toggle-aec" class="toggle-track active" role="switch" aria-checked="true" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5">
+              <div>
+                <div class="text-xs font-semibold text-white">Supresión de Ruido Nativa (NS)</div>
+                <div class="text-[10px] text-slate-400">Filtro inteligente del navegador</div>
+              </div>
+              <div id="toggle-ns" class="toggle-track active" role="switch" aria-checked="true" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5">
+              <div>
+                <div class="text-xs font-semibold text-white">Control Automático de Ganancia (AGC)</div>
+                <div class="text-[10px] text-slate-400">Mantiene volumen constante si te alejas</div>
+              </div>
+              <div id="toggle-agc" class="toggle-track active" role="switch" aria-checked="true" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5">
+              <div>
+                <div class="text-xs font-semibold text-white">Reconexión Automática</div>
+                <div class="text-[10px] text-slate-400">Recupera la llamada si baja el Wi-Fi</div>
+              </div>
+              <div id="toggle-autoreconnect" class="toggle-track active" role="switch" aria-checked="true" tabindex="0">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Telemetry Box -->
+          <div class="p-3 rounded-xl bg-slate-950/70 border border-white/10 grid grid-cols-3 gap-2 text-center">
+            <div>
+              <div class="text-[10px] text-slate-400">Latencia</div>
+              <div id="diag-ping" class="text-xs font-bold text-emerald-400 font-mono">18 ms</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400">Jitter</div>
+              <div id="diag-jitter" class="text-xs font-bold text-cyan-300 font-mono">2.4 ms</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400">Pérdida</div>
+              <div id="diag-loss" class="text-xs font-bold text-indigo-300 font-mono">0.0%</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== INCOMING CALL MODAL ==================== -->
+  <div id="incoming-call-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 hidden-view">
+    <div class="glass rounded-3xl max-w-sm w-full p-7 text-center relative overflow-hidden border border-cyan-400/30">
+      <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500"></div>
+      <p class="text-xs font-bold uppercase tracking-widest text-cyan-300 mb-5 flex items-center justify-center gap-1.5">
+        <i data-lucide="phone-incoming" class="w-4 h-4 animate-bounce"></i> Llamada Entrante
+      </p>
+
+      <div class="relative w-24 h-24 mx-auto mb-4">
+        <div class="call-ring"></div>
+        <div class="call-ring delay"></div>
+        <div id="incoming-avatar" class="relative z-10 w-24 h-24 rounded-full bg-gradient-to-br from-pink-500 to-indigo-500 flex items-center justify-center text-3xl font-extrabold text-white shadow-xl">
+          S
+        </div>
+      </div>
+
+      <h3 id="incoming-name" class="text-xl font-extrabold text-white">Sofía Luna</h3>
+      <p id="incoming-handle" class="text-xs text-slate-400 mt-0.5">@sofia.luna</p>
+      <p class="text-[11px] text-emerald-300 mt-2">Audio HD • Voz Hermosa lista</p>
+
+      <div class="mt-7 grid grid-cols-2 gap-3">
+        <button id="btn-decline-call" type="button"
+          class="py-3 rounded-2xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 transition">
+          <i data-lucide="phone-off" class="w-4 h-4"></i> Rechazar
+        </button>
+        <button id="btn-accept-call" type="button"
+          class="py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/30 transition">
+          <i data-lucide="phone" class="w-4 h-4"></i> Contestar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       VOXAURA — CORE STATE, PERSISTENCE & MULTI-TAB SYNC
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      USERS: 'voxaura_users_v1',
+      SESSION: 'voxaura_session_v1',
+      SOCIAL_PREFIX: 'voxaura_social_v1_'
+    };
+
+    function safeGetStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSetStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore quota/sandbox restrictions
+      }
+    }
+
+    // Pre-populated friendly users so single-tab testing is rich immediately
+    const DIRECTORY_USERS = [
+      { username: 'sofia.luna', displayName: 'Sofía Luna', color: 'from-pink-500 to-rose-400', status: 'En línea • Escuchando música', online: true },
+      { username: 'mateo.dev', displayName: 'Mateo Silva', color: 'from-indigo-500 to-cyan-400', status: 'En línea • Disponible para hablar', online: true },
+      { username: 'valentina.m', displayName: 'Valentina Cruz', color: 'from-violet-500 to-fuchsia-500', status: 'En línea • En estudio', online: true },
+      { username: 'lucas.beats', displayName: 'Lucas Beats', color: 'from-amber-500 to-orange-500', status: 'En línea • Probando memes', online: true },
+      { username: 'camila.art', displayName: 'Camila Rojas', color: 'from-emerald-500 to-teal-400', status: 'En línea • Chill', online: true },
+      { username: 'diego.gamer', displayName: 'Diego Vega', color: 'from-sky-500 to-blue-600', status: 'Ausente • Vuelve pronto', online: false }
+    ];
+
+    const VOICE_PRESETS = [
+      { id: 'natural', name: 'Natural', desc: 'Tu voz original limpia', icon: 'mic', color: 'from-slate-600 to-slate-500' },
+      { id: 'hermosa', name: 'Voz Hermosa', desc: 'Cálida, clara y de estudio', icon: 'sparkles', color: 'from-indigo-500 to-cyan-400' },
+      { id: 'grave', name: 'Grave Profunda', desc: 'Tono locutor / cine', icon: 'arrow-down-circle', color: 'from-blue-600 to-indigo-700' },
+      { id: 'ardilla', name: 'Ardilla Aguda', desc: 'Divertida y rápida', icon: 'zap', color: 'from-amber-400 to-orange-500' },
+      { id: 'robot', name: 'Cibernético', desc: 'Modulación robot sci-fi', icon: 'cpu', color: 'from-cyan-500 to-teal-600' },
+      { id: 'caverna', name: 'Eco Catedral', desc: 'Reverberación épica', icon: 'mountain', color: 'from-purple-600 to-fuchsia-600' },
+      { id: 'walkie', name: 'Walkie-Talkie', desc: 'Radio táctica retro', icon: 'radio', color: 'from-emerald-600 to-green-700' },
+      { id: 'alien', name: 'Alien Cósmico', desc: 'Ondas espaciales LFO', icon: 'orbit', color: 'from-lime-500 to-emerald-600' },
+      { id: 'demonio', name: 'Monstruo', desc: 'Oscura y distorsionada', icon: 'flame', color: 'from-rose-600 to-red-800' },
+      { id: 'asmr', name: 'Susurro ASMR', desc: 'Aire suave y cercano', icon: 'feather', color: 'from-pink-400 to-purple-400' }
+    ];
+
+    const MEME_SOUNDS = [
+      { id: 'vine_boom', label: 'Vine Boom', emoji: '💥', gradient: 'from-rose-500/25 to-orange-500/25 border-rose-400/35' },
+      { id: 'ba_dum_tss', label: 'Ba Dum Tss!', emoji: '🥁', gradient: 'from-amber-500/25 to-yellow-500/25 border-amber-400/35' },
+      { id: 'sad_trombone', label: 'Sad Trombone', emoji: '🎺', gradient: 'from-indigo-500/25 to-blue-500/25 border-indigo-400/35' },
+      { id: 'airhorn', label: 'Airhorn MLG', emoji: '📯', gradient: 'from-red-500/25 to-pink-500/25 border-red-400/35' },
+      { id: 'siren', label: 'Alerta Meme', emoji: '🚨', gradient: 'from-fuchsia-500/25 to-rose-500/25 border-fuchsia-400/35' },
+      { id: 'ding', label: '¡Idea! Ding', emoji: '🔔', gradient: 'from-emerald-500/25 to-teal-500/25 border-emerald-400/35' },
+      { id: 'applause', label: 'Aplausos', emoji: '👏', gradient: 'from-cyan-500/25 to-sky-500/25 border-cyan-400/35' },
+      { id: 'boing', label: 'Boing!', emoji: '🤪', gradient: 'from-lime-500/25 to-emerald-500/25 border-lime-400/35' },
+      { id: 'levelup', label: 'Level Up!', emoji: '🎮', gradient: 'from-violet-500/25 to-indigo-500/25 border-violet-400/35' },
+      { id: 'error', label: 'Error XP', emoji: '❌', gradient: 'from-slate-500/30 to-rose-500/25 border-slate-400/35' },
+      { id: 'quack', label: 'Quack!', emoji: '🦆', gradient: 'from-yellow-500/25 to-lime-500/25 border-yellow-400/35' },
+      { id: 'dramatic', label: 'Dun Dun Duun', emoji: '😱', gradient: 'from-purple-600/30 to-slate-700/30 border-purple-400/35' }
+    ];
+
+    const appState = {
+      selectedAvatarColor: 'from-indigo-500 to-cyan-400',
+      currentUser: null,
+      social: {
+        friends: [],
+        incomingRequests: [],
+        outgoingRequests: []
+      },
+      call: {
+        status: 'idle', // idle | calling | incoming | active
+        peer: null,
+        startedAt: null,
+        timerInterval: null,
+        telemetryInterval: null,
+        callTimeout: null
+      },
+      audio: {
+        micActive: false,
+        muted: false,
+        deafened: false,
+        beautyVoice: true,
+        noiseGate: true,
+        gateThresholdDb: -42,
+        gateReleaseMs: 180,
+        micGain: 1.15,
+        outVolume: 1.0,
+        highPassHz: 95,
+        eqLow: 2,
+        eqMid: 1,
+        eqHigh: 3,
+        compressor: true,
+        monitor: false,
+        ptt: false,
+        pttPressed: false,
+        voicePreset: 'hermosa',
+        fxIntensity: 0.75,
+        reverbMix: 0,
+        memeVolume: 0.85,
+        ringtone: 'brisa',
+        ringVolume: 0.75,
+        bitrate: '64',
+        aec: true,
+        ns: true,
+        agc: true,
+        autoReconnect: true,
+        selectedDeviceId: 'default'
+      }
+    };
+
+    // BroadcastChannel for real multi-tab friend requests & calls on the same browser
+    let syncChannel = null;
+    try {
+      if ('BroadcastChannel' in window) {
+        syncChannel = new BroadcastChannel('voxaura_live_mesh_v1');
+      }
+    } catch (e) {
+      syncChannel = null;
+    }
+
+    /* =========================================================================
+       TOAST NOTIFICATIONS
+       ========================================================================= */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        info: 'bg-slate-900/95 border-cyan-400/40 text-cyan-100',
+        success: 'bg-slate-900/95 border-emerald-400/45 text-emerald-100',
+        warning: 'bg-slate-900/95 border-amber-400/45 text-amber-100',
+        error: 'bg-slate-900/95 border-rose-500/50 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    /* =========================================================================
+       WEB AUDIO API ENGINE (MIC DSP + NOISE GATE + VOICE CHANGER + RINGTONE + MEMES)
+       ========================================================================= */
+    const AudioEngine = {
+      ctx: null,
+      rawStream: null,
+      sourceNode: null,
+      // DSP Chain nodes
+      highPassNode: null,
+      beautyWarmNode: null,
+      beautyMudCutNode: null,
+      beautyClarityNode: null,
+      beautyAirNode: null,
+      eqLowNode: null,
+      eqMidNode: null,
+      eqHighNode: null,
+      compressorNode: null,
+      gateAnalyser: null,
+      gateGainNode: null,
+      micGainNode: null,
+      // Voice changer FX nodes
+      fxInputNode: null,
+      fxDryGain: null,
+      fxWetGain: null,
+      fxShaper: null,
+      fxBandpass: null,
+      fxRingModGain: null,
+      fxRingOsc: null,
+      fxLfo: null,
+      fxLfoGain: null,
+      fxDelay: null,
+      fxFeedback: null,
+      reverbConvolver: null,
+      reverbGain: null,
+      pitchWorkletNode: null,
+      pitchWorkletReady: false,
+      // Master & Monitor
+      masterAnalyser: null,
+      monitorGainNode: null,
+      memeMasterGain: null,
+      ringMasterGain: null,
+      // Loops
+      ringtoneTimer: null,
+      ringtoneActive: false,
+      vizFrameId: null,
+      gateOpen: false,
+      lastVoiceTime: 0,
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+          this.buildUtilityBuses();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+
+      buildUtilityBuses() {
+        const ctx = this.ctx;
+        this.masterAnalyser = ctx.createAnalyser();
+        this.masterAnalyser.fftSize = 256;
+        this.masterAnalyser.smoothingTimeConstant = 0.8;
+
+        this.memeMasterGain = ctx.createGain();
+        this.memeMasterGain.gain.value = appState.audio.memeVolume;
+        this.memeMasterGain.connect(this.masterAnalyser);
+        this.memeMasterGain.connect(ctx.destination);
+
+        this.ringMasterGain = ctx.createGain();
+        this.ringMasterGain.gain.value = appState.audio.ringVolume;
+        this.ringMasterGain.connect(ctx.destination);
+
+        this.startVisualizerLoop();
+      },
+
+      createImpulseResponse(seconds = 2.2, decay = 2.5) {
+        const ctx = this.ctx;
+        const rate = ctx.sampleRate;
+        const length = Math.floor(rate * seconds);
+        const impulse = ctx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+          }
+        }
+        return impulse;
+      },
+
+      makeDistortionCurve(amount = 30) {
+        const n = 44100;
+        const curve = new Float32Array(n);
+        const deg = Math.PI / 180;
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / n - 1;
+          curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+        }
+        return curve;
+      },
+
+      async loadPitchWorklet() {
+        if (this.pitchWorkletReady || !this.ctx || !this.ctx.audioWorklet) return false;
+        const workletCode = `
+          class GranularPitchProcessor extends AudioWorkletProcessor {
+            static get parameterDescriptors() {
+              return [
+                { name: 'pitchRatio', defaultValue: 1.0, minValue: 0.5, maxValue: 2.0 },
+                { name: 'mix', defaultValue: 0.0, minValue: 0.0, maxValue: 1.0 }
+              ];
+            }
+            constructor() {
+              super();
+              this.bufSize = 8192;
+              this.buffer = new Float32Array(this.bufSize);
+              this.writeIdx = 0;
+              this.phase1 = 0;
+              this.phase2 = 0.5;
+              this.grainSize = 2048;
+            }
+            process(inputs, outputs, parameters) {
+              const input = inputs[0];
+              const output = outputs[0];
+              if (!input || !input[0] || !output || !output[0]) return true;
+              const inCh = input[0];
+              const outCh = output[0];
+              const ratio = parameters.pitchRatio[0];
+              const mix = parameters.mix[0];
+              const step = (1.0 - ratio) / this.grainSize;
+
+              for (let i = 0; i < inCh.length; i++) {
+                const sample = inCh[i];
+                this.buffer[this.writeIdx] = sample;
+                if (mix < 0.01 || Math.abs(ratio - 1.0) < 0.01) {
+                  outCh[i] = sample;
+                } else {
+                  this.phase1 += step;
+                  if (this.phase1 >= 1) this.phase1 -= 1;
+                  if (this.phase1 < 0) this.phase1 += 1;
+                  this.phase2 = (this.phase1 + 0.5) % 1.0;
+
+                  const d1 = this.phase1 * this.grainSize;
+                  const d2 = this.phase2 * this.grainSize;
+                  const idx1 = (this.writeIdx - Math.floor(d1) + this.bufSize) % this.bufSize;
+                  const idx2 = (this.writeIdx - Math.floor(d2) + this.bufSize) % this.bufSize;
+
+                  const w1 = 0.5 - 0.5 * Math.cos(2 * Math.PI * this.phase1);
+                  const w2 = 0.5 - 0.5 * Math.cos(2 * Math.PI * this.phase2);
+                  const wet = this.buffer[idx1] * w1 + this.buffer[idx2] * w2;
+                  outCh[i] = sample * (1 - mix) + wet * mix;
+                }
+                this.writeIdx = (this.writeIdx + 1) % this.bufSize;
+              }
+              return true;
+            }
+          }
+          registerProcessor('granular-pitch', GranularPitchProcessor);
+        `;
+        try {
+          const blob = new Blob([workletCode], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          await this.ctx.audioWorklet.addModule(url);
+          URL.revokeObjectURL(url);
+          this.pitchWorkletReady = true;
+          return true;
+        } catch (e) {
+          this.pitchWorkletReady = false;
+          return false;
+        }
+      },
+
+      async initMicrophone() {
+        const ctx = this.ensureContext();
+        try {
+          if (this.rawStream) {
+            this.rawStream.getTracks().forEach(t => t.stop());
+          }
+          const constraints = {
+            audio: {
+              echoCancellation: appState.audio.aec,
+              noiseSuppression: appState.audio.ns,
+              autoGainControl: appState.audio.agc,
+              ...(appState.audio.selectedDeviceId !== 'default'
+                ? { deviceId: { exact: appState.audio.selectedDeviceId } }
+                : {})
+            }
+          };
+          this.rawStream = await navigator.mediaDevices.getUserMedia(constraints);
+          await this.loadPitchWorklet();
+          this.buildMicDSPChain();
+          appState.audio.micActive = true;
+          updateMicStatusUI();
+          refreshMicDevices();
+          showToast('Micrófono conectado con estudio de voz activo', 'success');
+          return true;
+        } catch (err) {
+          appState.audio.micActive = false;
+          updateMicStatusUI();
+          showToast('No se pudo acceder al micrófono. Verifica los permisos del navegador.', 'warning');
+          return false;
+        }
+      },
+
+      buildMicDSPChain() {
+        const ctx = this.ctx;
+        if (this.sourceNode) {
+          try { this.sourceNode.disconnect(); } catch (e) {}
+        }
+        this.sourceNode = ctx.createMediaStreamSource(this.rawStream);
+
+        // 1. High-Pass Filter (cuts desk rumble, wind, low hum)
+        this.highPassNode = ctx.createBiquadFilter();
+        this.highPassNode.type = 'highpass';
+        this.highPassNode.frequency.value = appState.audio.highPassHz;
+
+        // 2. "Voz Hermosa" Studio Vocal Polish chain
+        this.beautyWarmNode = ctx.createBiquadFilter();
+        this.beautyWarmNode.type = 'peaking';
+        this.beautyWarmNode.frequency.value = 180;
+        this.beautyWarmNode.Q.value = 1.1;
+
+        this.beautyMudCutNode = ctx.createBiquadFilter();
+        this.beautyMudCutNode.type = 'peaking';
+        this.beautyMudCutNode.frequency.value = 380;
+        this.beautyMudCutNode.Q.value = 1.6;
+
+        this.beautyClarityNode = ctx.createBiquadFilter();
+        this.beautyClarityNode.type = 'peaking';
+        this.beautyClarityNode.frequency.value = 3200;
+        this.beautyClarityNode.Q.value = 1.2;
+
+        this.beautyAirNode = ctx.createBiquadFilter();
+        this.beautyAirNode.type = 'highshelf';
+        this.beautyAirNode.frequency.value = 9500;
+
+        // 3. User 3-band EQ
+        this.eqLowNode = ctx.createBiquadFilter();
+        this.eqLowNode.type = 'lowshelf';
+        this.eqLowNode.frequency.value = 220;
+
+        this.eqMidNode = ctx.createBiquadFilter();
+        this.eqMidNode.type = 'peaking';
+        this.eqMidNode.frequency.value = 1400;
+        this.eqMidNode.Q.value = 1.0;
+
+        this.eqHighNode = ctx.createBiquadFilter();
+        this.eqHighNode.type = 'highshelf';
+        this.eqHighNode.frequency.value = 4800;
+
+        // 4. Vocal Dynamics Compressor
+        this.compressorNode = ctx.createDynamicsCompressor();
+        this.compressorNode.threshold.value = -22;
+        this.compressorNode.knee.value = 18;
+        this.compressorNode.ratio.value = 4;
+        this.compressorNode.attack.value = 0.008;
+        this.compressorNode.release.value = 0.18;
+
+        // 5. Noise Gate Analyser & Gain ("Solo mi voz")
+        this.gateAnalyser = ctx.createAnalyser();
+        this.gateAnalyser.fftSize = 512;
+        this.gateGainNode = ctx.createGain();
+        this.gateGainNode.gain.value = 1.0;
+
+        // 6. Mic Master Gain
+        this.micGainNode = ctx.createGain();
+        this.micGainNode.gain.value = appState.audio.micGain;
+
+        // 7. Voice Changer FX Stage
+        this.fxInputNode = ctx.createGain();
+        this.fxDryGain = ctx.createGain();
+        this.fxWetGain = ctx.createGain();
+        this.fxBandpass = ctx.createBiquadFilter();
+        this.fxBandpass.type = 'allpass';
+        this.fxShaper = ctx.createWaveShaper();
+        this.fxShaper.curve = null;
+
+        this.fxRingModGain = ctx.createGain();
+        this.fxRingModGain.gain.value = 1.0;
+        this.fxRingOsc = ctx.createOscillator();
+        this.fxRingOsc.frequency.value = 55;
+        this.fxLfoGain = ctx.createGain();
+        this.fxLfoGain.gain.value = 0;
+        this.fxRingOsc.connect(this.fxLfoGain);
+        this.fxLfoGain.connect(this.fxRingModGain.gain);
+        this.fxRingOsc.start();
+
+        this.fxDelay = ctx.createDelay(1.0);
+        this.fxDelay.delayTime.value = 0.0;
+        this.fxFeedback = ctx.createGain();
+        this.fxFeedback.gain.value = 0.0;
+
+        this.reverbConvolver = ctx.createConvolver();
+        this.reverbConvolver.buffer = this.createImpulseResponse(2.0, 2.6);
+        this.reverbGain = ctx.createGain();
+        this.reverbGain.gain.value = 0;
+
+        this.monitorGainNode = ctx.createGain();
+        this.monitorGainNode.gain.value = appState.audio.monitor ? appState.audio.outVolume : 0;
+
+        // Wire main vocal chain
+        this.sourceNode
+          .connect(this.highPassNode)
+          .connect(this.beautyWarmNode)
+          .connect(this.beautyMudCutNode)
+          .connect(this.beautyClarityNode)
+          .connect(this.beautyAirNode)
+          .connect(this.eqLowNode)
+          .connect(this.eqMidNode)
+          .connect(this.eqHighNode)
+          .connect(this.compressorNode)
+          .connect(this.gateAnalyser);
+
+        this.gateAnalyser.connect(this.gateGainNode);
+        this.gateGainNode.connect(this.micGainNode);
+
+        // Optional Pitch Worklet inline before FX split
+        if (this.pitchWorkletReady) {
+          try {
+            this.pitchWorkletNode = new AudioWorkletNode(ctx, 'granular-pitch');
+            this.micGainNode.connect(this.pitchWorkletNode);
+            this.pitchWorkletNode.connect(this.fxInputNode);
+          } catch (e) {
+            this.pitchWorkletNode = null;
+            this.micGainNode.connect(this.fxInputNode);
+          }
+        } else {
+          this.micGainNode.connect(this.fxInputNode);
+        }
+
+        // Dry path
+        this.fxInputNode.connect(this.fxDryGain);
+        this.fxDryGain.connect(this.masterAnalyser);
+        this.fxDryGain.connect(this.monitorGainNode);
+
+        // Wet FX path
+        this.fxInputNode
+          .connect(this.fxBandpass)
+          .connect(this.fxShaper)
+          .connect(this.fxRingModGain)
+          .connect(this.fxWetGain);
+
+        // Delay loop for cavern/robot
+        this.fxWetGain.connect(this.fxDelay);
+        this.fxDelay.connect(this.fxFeedback);
+        this.fxFeedback.connect(this.fxDelay);
+        this.fxDelay.connect(this.masterAnalyser);
+        this.fxDelay.connect(this.monitorGainNode);
+
+        this.fxWetGain.connect(this.masterAnalyser);
+        this.fxWetGain.connect(this.monitorGainNode);
+
+        // Reverb send
+        this.fxInputNode.connect(this.reverbConvolver);
+        this.reverbConvolver.connect(this.reverbGain);
+        this.reverbGain.connect(this.masterAnalyser);
+        this.reverbGain.connect(this.monitorGainNode);
+
+        this.monitorGainNode.connect(ctx.destination);
+
+        this.applyAllAudioParams();
+      },
+
+      applyAllAudioParams() {
+        if (!this.ctx || !this.highPassNode) return;
+        const a = appState.audio;
+        const now = this.ctx.currentTime;
+
+        this.highPassNode.frequency.setTargetAtTime(a.highPassHz, now, 0.02);
+
+        // "Voz Hermosa" EQ curve
+        const beautyOn = a.beautyVoice || a.voicePreset === 'hermosa';
+        this.beautyWarmNode.gain.setTargetAtTime(beautyOn ? 3.2 : 0, now, 0.03);
+        this.beautyMudCutNode.gain.setTargetAtTime(beautyOn ? -3.0 : 0, now, 0.03);
+        this.beautyClarityNode.gain.setTargetAtTime(beautyOn ? 3.8 : 0, now, 0.03);
+        this.beautyAirNode.gain.setTargetAtTime(beautyOn ? 2.6 : 0, now, 0.03);
+
+        // Manual 3-band EQ
+        this.eqLowNode.gain.setTargetAtTime(a.eqLow, now, 0.03);
+        this.eqMidNode.gain.setTargetAtTime(a.eqMid, now, 0.03);
+        this.eqHighNode.gain.setTargetAtTime(a.eqHigh, now, 0.03);
+
+        // Compressor
+        this.compressorNode.ratio.setTargetAtTime(a.compressor ? 4.5 : 1.0, now, 0.03);
+        this.compressorNode.threshold.setTargetAtTime(a.compressor ? -22 : 0, now, 0.03);
+
+        // Mic Gain (respect mute & PTT)
+        const pttBlocked = a.ptt && !a.pttPressed;
+        const effectiveGain = (a.muted || pttBlocked) ? 0 : a.micGain;
+        this.micGainNode.gain.setTargetAtTime(effectiveGain, now, 0.015);
+
+        // Monitor Gain
+        const monVol = (a.monitor && !a.deafened) ? a.outVolume : 0;
+        this.monitorGainNode.gain.setTargetAtTime(monVol, now, 0.02);
+
+        // Meme & Ringtone volume
+        if (this.memeMasterGain) {
+          this.memeMasterGain.gain.setTargetAtTime(a.deafened ? 0 : a.memeVolume, now, 0.02);
+        }
+        if (this.ringMasterGain) {
+          this.ringMasterGain.gain.setTargetAtTime(a.deafened ? 0 : a.ringVolume, now, 0.02);
+        }
+
+        // Voice Changer Presets
+        const p = a.voicePreset;
+        const inten = a.fxIntensity;
+        let pitchRatio = 1.0;
+        let pitchMix = 0.0;
+        let dry = 1.0;
+        let wet = 0.0;
+        let rev = a.reverbMix / 100;
+        let delayTime = 0.0;
+        let feedback = 0.0;
+
+        this.fxShaper.curve = null;
+        this.fxBandpass.type = 'allpass';
+        this.fxLfoGain.gain.setTargetAtTime(0, now, 0.02);
+
+        if (p === 'grave') {
+          pitchRatio = 0.76 - (inten * 0.12);
+          pitchMix = 0.9;
+          this.fxBandpass.type = 'lowshelf';
+          this.fxBandpass.frequency.value = 180;
+          this.fxBandpass.gain.value = 6 * inten;
+          dry = 0.25;
+          wet = 0.85;
+        } else if (p === 'ardilla') {
+          pitchRatio = 1.38 + (inten * 0.28);
+          pitchMix = 0.92;
+          this.fxBandpass.type = 'highshelf';
+          this.fxBandpass.frequency.value = 2200;
+          this.fxBandpass.gain.value = 5 * inten;
+          dry = 0.2;
+          wet = 0.9;
+        } else if (p === 'robot') {
+          this.fxRingOsc.frequency.setTargetAtTime(48 + inten * 40, now, 0.02);
+          this.fxLfoGain.gain.setTargetAtTime(0.85 * inten, now, 0.02);
+          this.fxBandpass.type = 'bandpass';
+          this.fxBandpass.frequency.value = 1100;
+          this.fxBandpass.Q.value = 1.4;
+          delayTime = 0.018;
+          feedback = 0.45 * inten;
+          dry = 0.25;
+          wet = 0.95;
+        } else if (p === 'caverna') {
+          rev = Math.max(rev, 0.65 * inten);
+          delayTime = 0.24;
+          feedback = 0.38 * inten;
+          dry = 0.75;
+          wet = 0.65;
+        } else if (p === 'walkie') {
+          this.fxBandpass.type = 'bandpass';
+          this.fxBandpass.frequency.value = 1450;
+          this.fxBandpass.Q.value = 2.1;
+          this.fxShaper.curve = this.makeDistortionCurve(35 * inten);
+          dry = 0.08;
+          wet = 1.1;
+        } else if (p === 'alien') {
+          pitchRatio = 1.18;
+          pitchMix = 0.65;
+          this.fxRingOsc.frequency.setTargetAtTime(9 + inten * 14, now, 0.02);
+          this.fxLfoGain.gain.setTargetAtTime(0.75 * inten, now, 0.02);
+          delayTime = 0.08;
+          feedback = 0.4 * inten;
+          dry = 0.25;
+          wet = 0.9;
+        } else if (p === 'demonio') {
+          pitchRatio = 0.65;
+          pitchMix = 0.95;
+          this.fxShaper.curve = this.makeDistortionCurve(55 * inten);
+          this.fxBandpass.type = 'lowpass';
+          this.fxBandpass.frequency.value = 1800;
+          rev = Math.max(rev, 0.45 * inten);
+          dry = 0.15;
+          wet = 1.0;
+        } else if (p === 'asmr') {
+          this.fxBandpass.type = 'highshelf';
+          this.fxBandpass.frequency.value = 5000;
+          this.fxBandpass.gain.value = 7 * inten;
+          rev = Math.max(rev, 0.18 * inten);
+          dry = 0.5;
+          wet = 0.7;
+        }
+
+        if (this.pitchWorkletNode) {
+          this.pitchWorkletNode.parameters.get('pitchRatio').setTargetAtTime(pitchRatio, now, 0.02);
+          this.pitchWorkletNode.parameters.get('mix').setTargetAtTime(pitchMix, now, 0.02);
+        }
+        this.fxDryGain.gain.setTargetAtTime(dry, now, 0.02);
+        this.fxWetGain.gain.setTargetAtTime(wet, now, 0.02);
+        this.fxDelay.delayTime.setTargetAtTime(delayTime, now, 0.02);
+        this.fxFeedback.gain.setTargetAtTime(feedback, now, 0.02);
+        this.reverbGain.gain.setTargetAtTime(rev, now, 0.03);
+      },
+
+      /* ---------- REAL-TIME NOISE GATE & VISUALIZER LOOP ---------- */
+      startVisualizerLoop() {
+        if (this.vizFrameId) cancelAnimationFrame(this.vizFrameId);
+        const canvas = document.getElementById('audio-visualizer');
+        const ctx2d = canvas ? canvas.getContext('2d') : null;
+        const gateData = new Float32Array(512);
+        const freqData = new Uint8Array(128);
+
+        const render = () => {
+          this.vizFrameId = requestAnimationFrame(render);
+
+          // 1. Noise Gate ("Solo mi voz") RMS measurement
+          let currentDb = -65;
+          if (this.gateAnalyser && appState.audio.micActive) {
+            this.gateAnalyser.getFloatTimeDomainData(gateData);
+            let sum = 0;
+            for (let i = 0; i < gateData.length; i++) sum += gateData[i] * gateData[i];
+            const rms = Math.sqrt(sum / gateData.length);
+            currentDb = Math.max(-65, Math.min(0, 20 * Math.log10(rms + 1e-6)));
+
+            const nowMs = performance.now();
+            const nowAudio = this.ctx.currentTime;
+            if (appState.audio.noiseGate) {
+              if (currentDb >= appState.audio.gateThresholdDb) {
+                this.gateOpen = true;
+                this.lastVoiceTime = nowMs;
+                this.gateGainNode.gain.setTargetAtTime(1.0, nowAudio, 0.008);
+              } else if (nowMs - this.lastVoiceTime > appState.audio.gateReleaseMs) {
+                this.gateOpen = false;
+                this.gateGainNode.gain.setTargetAtTime(0.002, nowAudio, 0.045);
+              }
+            } else {
+              this.gateOpen = true;
+              this.gateGainNode.gain.setTargetAtTime(1.0, nowAudio, 0.02);
+            }
+          }
+
+          // Update VU meter bar & labels
+          const dbLabel = document.getElementById('vu-db-label');
+          const vuBar = document.getElementById('vu-bar-fill');
+          const gatePill = document.getElementById('gate-live-pill');
+          const pct = Math.max(0, Math.min(100, ((currentDb + 65) / 65) * 100));
+          if (dbLabel) dbLabel.textContent = `${Math.round(currentDb)} dB`;
+          if (vuBar) vuBar.style.width = `${pct}%`;
+          if (gatePill) {
+            if (!appState.audio.micActive) {
+              gatePill.textContent = 'Micro en pausa';
+              gatePill.className = 'px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-slate-400';
+            } else if (!appState.audio.noiseGate) {
+              gatePill.textContent = 'Puerta: OFF';
+              gatePill.className = 'px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-200';
+            } else if (this.gateOpen) {
+              gatePill.textContent = 'Voz detectada ✓';
+              gatePill.className = 'px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200';
+            } else {
+              gatePill.textContent = 'Fondo silenciado';
+              gatePill.className = 'px-2 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/35 text-indigo-200';
+            }
+          }
+
+          // Animate avatar speaking ring
+          const scale = 1 + (pct / 100) * 0.08;
+          const activeAvatar = document.getElementById('active-callee-avatar');
+          const idleRing = document.getElementById('idle-user-ring');
+          if (activeAvatar && appState.call.status === 'active') {
+            activeAvatar.style.transform = `scale(${scale.toFixed(3)})`;
+          }
+          if (idleRing && appState.call.status === 'idle') {
+            idleRing.style.transform = `scale(${scale.toFixed(3)})`;
+          }
+
+          // 2. Canvas Spectrum Visualizer
+          if (canvas && ctx2d && this.masterAnalyser) {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+              const targetW = Math.floor(rect.width * dpr);
+              const targetH = Math.floor(rect.height * dpr);
+              if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+              }
+              this.masterAnalyser.getByteFrequencyData(freqData);
+              ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+
+              const bars = 40;
+              const barGap = 4 * dpr;
+              const barW = (canvas.width - barGap * (bars - 1)) / bars;
+              const grad = ctx2d.createLinearGradient(0, canvas.height, 0, 0);
+              grad.addColorStop(0, '#6366f1');
+              grad.addColorStop(0.55, '#06b6d4');
+              grad.addColorStop(1, '#f472b6');
+
+              for (let i = 0; i < bars; i++) {
+                const v = freqData[Math.floor(i * 1.4)] / 255;
+                const minH = 4 * dpr;
+                const h = Math.max(minH, v * (canvas.height - 6 * dpr));
+                const x = i * (barW + barGap);
+                const y = (canvas.height - h) / 2;
+                ctx2d.fillStyle = grad;
+                ctx2d.beginPath();
+                ctx2d.roundRect(x, y, barW, h, 4 * dpr);
+                ctx2d.fill();
+              }
+            }
+          }
+        };
+        render();
+      },
+
+      /* ---------- PLEASANT SYNTHESIZED RINGTONES ---------- */
+      playRingtoneOnce(style = appState.audio.ringtone) {
+        const ctx = this.ensureContext();
+        const now = ctx.currentTime;
+        const out = this.ringMasterGain;
+
+        const patterns = {
+          // Warm Fmaj9 marimba/harp melody
+          brisa: [
+            { f: 523.25, t: 0.00, d: 0.45, type: 'sine' },
+            { f: 659.25, t: 0.14, d: 0.45, type: 'sine' },
+            { f: 783.99, t: 0.28, d: 0.55, type: 'triangle' },
+            { f: 987.77, t: 0.44, d: 0.70, type: 'sine' },
+            { f: 1046.5, t: 0.62, d: 0.85, type: 'sine' },
+            { f: 783.99, t: 0.88, d: 0.60, type: 'triangle' },
+            { f: 659.25, t: 1.06, d: 0.75, type: 'sine' }
+          ],
+          // Sparkling crystal Rhodes bells
+          cristal: [
+            { f: 587.33, t: 0.00, d: 0.5, type: 'sine' },
+            { f: 880.00, t: 0.16, d: 0.5, type: 'sine' },
+            { f: 1174.66, t: 0.32, d: 0.7, type: 'sine' },
+            { f: 1108.73, t: 0.54, d: 0.6, type: 'sine' },
+            { f: 880.00, t: 0.74, d: 0.8, type: 'triangle' }
+          ],
+          // Warm Lo-Fi electric piano chords
+          lofi: [
+            { f: 349.23, t: 0.00, d: 0.9, type: 'triangle' },
+            { f: 440.00, t: 0.04, d: 0.9, type: 'sine' },
+            { f: 523.25, t: 0.08, d: 0.9, type: 'sine' },
+            { f: 659.25, t: 0.12, d: 0.9, type: 'sine' },
+            { f: 392.00, t: 0.75, d: 0.9, type: 'triangle' },
+            { f: 493.88, t: 0.79, d: 0.9, type: 'sine' },
+            { f: 587.33, t: 0.83, d: 0.9, type: 'sine' },
+            { f: 739.99, t: 0.87, d: 0.9, type: 'sine' }
+          ],
+          // Modern synth pluck
+          neon: [
+            { f: 440.00, t: 0.00, d: 0.28, type: 'triangle' },
+            { f: 554.37, t: 0.13, d: 0.28, type: 'triangle' },
+            { f: 659.25, t: 0.26, d: 0.32, type: 'triangle' },
+            { f: 880.00, t: 0.42, d: 0.55, type: 'sine' },
+            { f: 659.25, t: 0.62, d: 0.30, type: 'triangle' },
+            { f: 880.00, t: 0.78, d: 0.65, type: 'sine' }
+          ]
+        };
+
+        const notes = patterns[style] || patterns.brisa;
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const harmonic = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = n.type;
+          osc.frequency.setValueAtTime(n.f, now + n.t);
+          harmonic.type = 'sine';
+          harmonic.frequency.setValueAtTime(n.f * 2, now + n.t);
+
+          const hGain = ctx.createGain();
+          hGain.gain.value = 0.14;
+
+          gain.gain.setValueAtTime(0.0001, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(0.24, now + n.t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+
+          osc.connect(gain);
+          harmonic.connect(hGain);
+          hGain.connect(gain);
+          gain.connect(out);
+
+          osc.start(now + n.t);
+          harmonic.start(now + n.t);
+          osc.stop(now + n.t + n.d + 0.05);
+          harmonic.stop(now + n.t + n.d + 0.05);
+        });
+      },
+
+      startRingtoneLoop() {
+        this.stopRingtoneLoop();
+        this.ringtoneActive = true;
+        this.playRingtoneOnce();
+        this.ringtoneTimer = setInterval(() => {
+          if (this.ringtoneActive) this.playRingtoneOnce();
+        }, 2350);
+      },
+
+      stopRingtoneLoop() {
+        this.ringtoneActive = false;
+        if (this.ringtoneTimer) {
+          clearInterval(this.ringtoneTimer);
+          this.ringtoneTimer = null;
+        }
+      },
+
+      playSoftChime(ascending = true) {
+        const ctx = this.ensureContext();
+        const now = ctx.currentTime;
+        const freqs = ascending ? [523.25, 659.25, 783.99] : [659.25, 493.88, 392.0];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.07);
+          g.gain.setValueAtTime(0.001, now + idx * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.07 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.28);
+          osc.connect(g);
+          g.connect(this.memeMasterGain);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.3);
+        });
+      },
+
+      /* ---------- SYNTHESIZED MEME SOUNDBOARD (12 SOUNDS) ---------- */
+      playMeme(id) {
+        const ctx = this.ensureContext();
+        const now = ctx.currentTime;
+        const out = this.memeMasterGain;
+
+        const playNoiseBurst = (startTime, dur, filterFreq, q = 1, peak = 0.35) => {
+          const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.value = filterFreq;
+          flt.Q.value = q;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(peak, startTime);
+          g.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+          src.connect(flt).connect(g).connect(out);
+          src.start(startTime);
+        };
+
+        switch (id) {
+          case 'vine_boom': {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(145, now);
+            osc.frequency.exponentialRampToValueAtTime(34, now + 0.45);
+            g.gain.setValueAtTime(0.95, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+            osc.connect(g).connect(out);
+            osc.start(now);
+            osc.stop(now + 0.9);
+            playNoiseBurst(now, 0.14, 180, 0.7, 0.45);
+            break;
+          }
+          case 'ba_dum_tss': {
+            // Tom 1
+            [160, 115].forEach((f, i) => {
+              const t = now + i * 0.16;
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.frequency.setValueAtTime(f, t);
+              o.frequency.exponentialRampToValueAtTime(55, t + 0.14);
+              g.gain.setValueAtTime(0.55, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+              o.connect(g).connect(out);
+              o.start(t);
+              o.stop(t + 0.2);
+            });
+            // Cymbal tss
+            playNoiseBurst(now + 0.34, 0.55, 6500, 0.6, 0.38);
+            break;
+          }
+          case 'sad_trombone': {
+            const notes = [
+              { f: 311.13, t: 0.0, d: 0.36 },
+              { f: 293.66, t: 0.38, d: 0.36 },
+              { f: 277.18, t: 0.76, d: 0.36 },
+              { f: 261.63, t: 1.14, d: 0.95, slideTo: 225 }
+            ];
+            notes.forEach(n => {
+              const o = ctx.createOscillator();
+              const flt = ctx.createBiquadFilter();
+              const g = ctx.createGain();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(n.f, now + n.t);
+              if (n.slideTo) o.frequency.linearRampToValueAtTime(n.slideTo, now + n.t + n.d);
+              flt.type = 'lowpass';
+              flt.frequency.value = 1100;
+              g.gain.setValueAtTime(0.001, now + n.t);
+              g.gain.linearRampToValueAtTime(0.28, now + n.t + 0.04);
+              g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+              o.connect(flt).connect(g).connect(out);
+              o.start(now + n.t);
+              o.stop(now + n.t + n.d + 0.05);
+            });
+            break;
+          }
+          case 'airhorn': {
+            const bursts = [0, 0.16, 0.32];
+            bursts.forEach((t, idx) => {
+              const dur = idx === 2 ? 0.65 : 0.12;
+              [440, 446, 554, 659].forEach(f => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'sawtooth';
+                o.frequency.setValueAtTime(f, now + t);
+                g.gain.setValueAtTime(0.11, now + t);
+                g.gain.exponentialRampToValueAtTime(0.001, now + t + dur);
+                o.connect(g).connect(out);
+                o.start(now + t);
+                o.stop(now + t + dur + 0.02);
+              });
+            });
+            break;
+          }
+          case 'siren': {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(620, now);
+            o.frequency.linearRampToValueAtTime(1120, now + 0.35);
+            o.frequency.linearRampToValueAtTime(620, now + 0.7);
+            o.frequency.linearRampToValueAtTime(1120, now + 1.05);
+            g.gain.setValueAtTime(0.22, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+            o.connect(g).connect(out);
+            o.start(now);
+            o.stop(now + 1.2);
+            break;
+          }
+          case 'ding': {
+            [1046.5, 2093].forEach((f, idx) => {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = 'sine';
+              o.frequency.value = f;
+              g.gain.setValueAtTime(idx === 0 ? 0.42 : 0.15, now);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+              o.connect(g).connect(out);
+              o.start(now);
+              o.stop(now + 0.95);
+            });
+            break;
+          }
+          case 'applause': {
+            for (let i = 0; i < 14; i++) {
+              const t = now + i * 0.065 + Math.random() * 0.03;
+              playNoiseBurst(t, 0.08, 1200 + Math.random() * 1600, 1.2, 0.22);
+            }
+            break;
+          }
+          case 'boing': {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(160, now);
+            o.frequency.exponentialRampToValueAtTime(520, now + 0.15);
+            o.frequency.exponentialRampToValueAtTime(220, now + 0.35);
+            o.frequency.exponentialRampToValueAtTime(420, now + 0.55);
+            g.gain.setValueAtTime(0.45, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+            o.connect(g).connect(out);
+            o.start(now);
+            o.stop(now + 0.65);
+            break;
+          }
+          case 'levelup': {
+            const seq = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+            seq.forEach((f, i) => {
+              const t = now + i * 0.075;
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = 'square';
+              o.frequency.value = f;
+              g.gain.setValueAtTime(0.16, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+              o.connect(g).connect(out);
+              o.start(t);
+              o.stop(t + 0.22);
+            });
+            break;
+          }
+          case 'error': {
+            [311, 233].forEach((f, i) => {
+              const t = now + i * 0.15;
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.value = f;
+              g.gain.setValueAtTime(0.4, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+              o.connect(g).connect(out);
+              o.start(t);
+              o.stop(t + 0.3);
+            });
+            break;
+          }
+          case 'quack': {
+            const o = ctx.createOscillator();
+            const flt = ctx.createBiquadFilter();
+            const g = ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(420, now);
+            o.frequency.exponentialRampToValueAtTime(260, now + 0.18);
+            flt.type = 'bandpass';
+            flt.frequency.setValueAtTime(1400, now);
+            flt.frequency.exponentialRampToValueAtTime(750, now + 0.18);
+            flt.Q.value = 3.5;
+            g.gain.setValueAtTime(0.55, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            o.connect(flt).connect(g).connect(out);
+            o.start(now);
+            o.stop(now + 0.24);
+            break;
+          }
+          case 'dramatic': {
+            const hits = [
+              { f: 146.83, t: 0.0, d: 0.22 },
+              { f: 146.83, t: 0.26, d: 0.22 },
+              { f: 138.59, t: 0.54, d: 1.05 }
+            ];
+            hits.forEach(h => {
+              [h.f, h.f * 1.5, h.f * 2].forEach(freq => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'sawtooth';
+                o.frequency.value = freq;
+                g.gain.setValueAtTime(0.14, now + h.t);
+                g.gain.exponentialRampToValueAtTime(0.001, now + h.t + h.d);
+                o.connect(g).connect(out);
+                o.start(now + h.t);
+                o.stop(now + h.t + h.d + 0.04);
+              });
+            });
+            break;
+          }
+        }
+      }
+    };
+
+    /* =========================================================================
+       AUTH LOGIC (REGISTER FIRST -> REDIRECT TO LOGIN -> ENTER APP)
+       ========================================================================= */
+    function switchAuthTab(mode, showCreatedBanner = false) {
+      const regForm = document.getElementById('register-form');
+      const loginForm = document.getElementById('login-form');
+      const tabReg = document.getElementById('tab-register');
+      const tabLogin = document.getElementById('tab-login');
+      const subtitle = document.getElementById('auth-subtitle');
+      const banner = document.getElementById('login-banner');
+
+      if (mode === 'register') {
+        regForm.classList.remove('hidden-view');
+        loginForm.classList.add('hidden-view');
+        tabReg.className = 'py-2 text-sm font-semibold rounded-lg transition bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow';
+        tabLogin.className = 'py-2 text-sm font-semibold rounded-lg transition text-slate-400 hover:text-white';
+        subtitle.textContent = 'Crea tu cuenta para empezar a llamar con voz de estudio';
+      } else {
+        regForm.classList.add('hidden-view');
+        loginForm.classList.remove('hidden-view');
+        tabLogin.className = 'py-2 text-sm font-semibold rounded-lg transition bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow';
+        tabReg.className = 'py-2 text-sm font-semibold rounded-lg transition text-slate-400 hover:text-white';
+        subtitle.textContent = 'Inicia sesión con tu usuario y contraseña';
+        if (showCreatedBanner) banner.classList.remove('hidden');
+        else banner.classList.add('hidden');
+      }
+    }
+
+    function loadUserSocial(username) {
+      const saved = safeGetStorage(STORAGE_KEYS.SOCIAL_PREFIX + username, null);
+      if (saved) {
+        appState.social = saved;
+      } else {
+        // Starter friends + 1 pending incoming request so user can test immediately
+        appState.social = {
+          friends: [
+            DIRECTORY_USERS[0], // Sofía Luna
+            DIRECTORY_USERS[1]  // Mateo Silva
+          ],
+          incomingRequests: [
+            DIRECTORY_USERS[2]  // Valentina Cruz wants to be friends
+          ],
+          outgoingRequests: []
+        };
+        saveUserSocial();
+      }
+    }
+
+    function saveUserSocial() {
+      if (!appState.currentUser) return;
+      safeSetStorage(STORAGE_KEYS.SOCIAL_PREFIX + appState.currentUser.username, appState.social);
+    }
+
+    function enterMainApp(user) {
+      appState.currentUser = user;
+      safeSetStorage(STORAGE_KEYS.SESSION, user);
+      loadUserSocial(user.username);
+
+      document.getElementById('auth-screen').classList.add('hidden-view');
+      document.getElementById('main-app').classList.remove('hidden-view');
+
+      const headerAvatar = document.getElementById('header-avatar');
+      headerAvatar.textContent = user.username.slice(0, 1).toUpperCase();
+      headerAvatar.className = `w-7 h-7 rounded-full bg-gradient-to-br ${user.color || 'from-indigo-500 to-cyan-400'} flex items-center justify-center text-xs font-bold text-white`;
+      document.getElementById('header-username').textContent = '@' + user.username;
+
+      renderSocialPanels();
+      renderVoiceChangers();
+      renderMemeButtons();
+      updateMicStatusUI();
+      if (window.lucide) lucide.createIcons();
+      AudioEngine.ensureContext();
+      AudioEngine.playSoftChime(true);
+
+      if (syncChannel) {
+        syncChannel.postMessage({ type: 'presence', user: { username: user.username, displayName: user.username, color: user.color, status: 'En línea (Otra pestaña)', online: true } });
+      }
+    }
+
+    /* =========================================================================
+       SOCIAL: FRIENDS, REQUESTS & DISCOVERY
+       ========================================================================= */
+    function renderSocialPanels() {
+      const friendsEl = document.getElementById('panel-friends');
+      const incEl = document.getElementById('incoming-requests-list');
+      const outEl = document.getElementById('outgoing-requests-list');
+      const discEl = document.getElementById('discover-users-list');
+      const onlineBadge = document.getElementById('online-count-badge');
+      const reqBadge = document.getElementById('req-badge');
+
+      onlineBadge.textContent = `${appState.social.friends.length} ${appState.social.friends.length === 1 ? 'amigo' : 'amigos'}`;
+      if (appState.social.incomingRequests.length > 0) {
+        reqBadge.textContent = appState.social.incomingRequests.length;
+        reqBadge.classList.remove('hidden');
+      } else {
+        reqBadge.classList.add('hidden');
+      }
+
+      // 1. Friends list
+      if (appState.social.friends.length === 0) {
+        friendsEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 rounded-xl glass-soft">Aún no tienes amigos. Ve a la pestaña <strong>Buscar</strong> para enviar solicitudes.</div>`;
+      } else {
+        friendsEl.innerHTML = appState.social.friends.map(f => `
+          <div class="p-2.5 rounded-xl glass-soft hover:bg-white/10 transition flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative shrink-0">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br ${f.color} flex items-center justify-center text-sm font-bold text-white shadow">
+                  ${f.displayName.slice(0, 1).toUpperCase()}
+                </div>
+                <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-slate-900 ${f.online ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${f.displayName}</div>
+                <div class="text-[10px] text-slate-400 truncate">@${f.username}</div>
+              </div>
+            </div>
+            <button type="button" data-call-user="${f.username}"
+              class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-400/30 text-xs font-bold flex items-center gap-1 transition shrink-0">
+              <i data-lucide="phone" class="w-3.5 h-3.5"></i> Llamar
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // 2. Incoming requests
+      if (appState.social.incomingRequests.length === 0) {
+        incEl.innerHTML = `<div class="text-xs text-slate-500 py-2">No tienes solicitudes recibidas.</div>`;
+      } else {
+        incEl.innerHTML = appState.social.incomingRequests.map(u => `
+          <div class="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-400/25 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-full bg-gradient-to-br ${u.color} flex items-center justify-center text-xs font-bold text-white shrink-0">
+                ${u.displayName.slice(0, 1).toUpperCase()}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${u.displayName}</div>
+                <div class="text-[10px] text-slate-400 truncate">@${u.username}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-accept-req="${u.username}" class="p-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition" title="Aceptar">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-reject-req="${u.username}" class="p-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500 text-rose-200 hover:text-white transition" title="Rechazar">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 3. Outgoing requests
+      if (appState.social.outgoingRequests.length === 0) {
+        outEl.innerHTML = `<div class="text-xs text-slate-500 py-2">Sin solicitudes pendientes.</div>`;
+      } else {
+        outEl.innerHTML = appState.social.outgoingRequests.map(u => `
+          <div class="p-2.5 rounded-xl glass-soft flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${u.displayName}</div>
+              <div class="text-[10px] text-amber-300">@${u.username} • Esperando respuesta...</div>
+            </div>
+            <button type="button" data-cancel-req="${u.username}" class="text-[11px] text-slate-400 hover:text-rose-300">Cancelar</button>
+          </div>
+        `).join('');
+      }
+
+      // 4. Discoverable users (Directory + registered local users excluding self, friends, requests)
+      const registeredUsers = safeGetStorage(STORAGE_KEYS.USERS, []).map(u => ({
+        username: u.username,
+        displayName: u.username,
+        color: u.color || 'from-indigo-500 to-cyan-400',
+        status: 'Usuario registrado',
+        online: true
+      }));
+      const combined = [...DIRECTORY_USERS];
+      registeredUsers.forEach(ru => {
+        if (!combined.some(x => x.username === ru.username)) combined.push(ru);
+      });
+
+      const myName = appState.currentUser ? appState.currentUser.username : '';
+      const friendSet = new Set(appState.social.friends.map(f => f.username));
+      const incSet = new Set(appState.social.incomingRequests.map(f => f.username));
+      const outSet = new Set(appState.social.outgoingRequests.map(f => f.username));
+
+      const available = combined.filter(u => u.username !== myName && !friendSet.has(u.username) && !incSet.has(u.username));
+      if (available.length === 0) {
+        discEl.innerHTML = `<div class="text-xs text-slate-500 py-2">¡Ya agregaste a todos los usuarios sugeridos! Puedes escribir cualquier @usuario arriba.</div>`;
+      } else {
+        discEl.innerHTML = available.map(u => {
+          const sent = outSet.has(u.username);
+          return `
+            <div class="p-2.5 rounded-xl glass-soft flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br ${u.color} flex items-center justify-center text-xs font-bold text-white shrink-0">
+                  ${u.displayName.slice(0, 1).toUpperCase()}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${u.displayName}</div>
+                  <div class="text-[10px] text-slate-400 truncate">@${u.username}</div>
+                </div>
+              </div>
+              <button type="button" data-send-req="${u.username}" ${sent ? 'disabled' : ''}
+                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition shrink-0 ${sent ? 'bg-white/5 text-slate-400 cursor-default' : 'bg-indigo-500/25 hover:bg-indigo-500 text-indigo-200 hover:text-white'}">
+                ${sent ? 'Enviada' : '+ Agregar'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function sendFriendRequest(rawUsername) {
+      const clean = rawUsername.trim().toLowerCase().replace(/^@/, '');
+      if (!clean || clean.length < 2) {
+        showToast('Escribe un nombre de usuario válido.', 'warning');
+        return;
+      }
+      if (appState.currentUser && clean === appState.currentUser.username) {
+        showToast('No puedes enviarte solicitud a ti mismo.', 'warning');
+        return;
+      }
+      if (appState.social.friends.some(f => f.username === clean)) {
+        showToast(`@${clean} ya es tu amigo.`, 'info');
+        return;
+      }
+      if (appState.social.outgoingRequests.some(f => f.username === clean)) {
+        showToast(`Ya enviaste solicitud a @${clean}.`, 'info');
+        return;
+      }
+
+      const found = DIRECTORY_USERS.find(u => u.username === clean) || {
+        username: clean,
+        displayName: clean.charAt(0).toUpperCase() + clean.slice(1),
+        color: 'from-cyan-500 to-indigo-500',
+        status: 'En línea',
+        online: true
+      };
+
+      appState.social.outgoingRequests.push(found);
+      saveUserSocial();
+      renderSocialPanels();
+      showToast(`Solicitud enviada a @${clean}`, 'success');
+
+      if (syncChannel && appState.currentUser) {
+        syncChannel.postMessage({
+          type: 'friend_request',
+          to: clean,
+          from: {
+            username: appState.currentUser.username,
+            displayName: appState.currentUser.username,
+            color: appState.currentUser.color,
+            status: 'En línea',
+            online: true
+          }
+        });
+      }
+
+      // If it's a directory user, auto-accept after 2.6 seconds for smooth instant demo
+      if (DIRECTORY_USERS.some(u => u.username === clean)) {
+        setTimeout(() => {
+          const idx = appState.social.outgoingRequests.findIndex(r => r.username === clean);
+          if (idx !== -1) {
+            appState.social.outgoingRequests.splice(idx, 1);
+            if (!appState.social.friends.some(f => f.username === clean)) {
+              appState.social.friends.unshift(found);
+            }
+            saveUserSocial();
+            renderSocialPanels();
+            AudioEngine.playSoftChime(true);
+            showToast(`¡${found.displayName} (@${clean}) aceptó tu solicitud! Ya puedes llamarle.`, 'success');
+          }
+        }, 2600);
+      }
+    }
+
+    /* =========================================================================
+       CALLING FLOW (OUTGOING, INCOMING, ACTIVE, HANGUP)
+       ========================================================================= */
+    async function startOutgoingCall(friend) {
+      if (!friend) {
+        showToast('Agrega primero un amigo para poder llamar.', 'warning');
+        return;
+      }
+      AudioEngine.ensureContext();
+      if (!appState.audio.micActive) {
+        await AudioEngine.initMicrophone();
+      }
+
+      clearCallTimers();
+      appState.call.status = 'calling';
+      appState.call.peer = friend;
+      updateCallStageUI();
+      AudioEngine.startRingtoneLoop();
+
+      if (syncChannel && appState.currentUser) {
+        syncChannel.postMessage({
+          type: 'call_offer',
+          to: friend.username,
+          from: {
+            username: appState.currentUser.username,
+            displayName: appState.currentUser.username,
+            color: appState.currentUser.color
+          }
+        });
+      }
+
+      // Simulated friend answers smoothly after 3.2 seconds
+      appState.call.callTimeout = setTimeout(() => {
+        if (appState.call.status === 'calling' && appState.call.peer?.username === friend.username) {
+          connectActiveCall(friend);
+        }
+      }, 3200);
+    }
+
+    function triggerIncomingCall(caller) {
+      if (appState.call.status === 'active') {
+        showToast('Ya estás en una llamada activa.', 'info');
+        return;
+      }
+      AudioEngine.ensureContext();
+      appState.call.status = 'incoming';
+      appState.call.peer = caller;
+
+      const modal = document.getElementById('incoming-call-modal');
+      const avatar = document.getElementById('incoming-avatar');
+      avatar.textContent = caller.displayName.slice(0, 1).toUpperCase();
+      avatar.className = `relative z-10 w-24 h-24 rounded-full bg-gradient-to-br ${caller.color || 'from-pink-500 to-indigo-500'} flex items-center justify-center text-3xl font-extrabold text-white shadow-xl`;
+      document.getElementById('incoming-name').textContent = caller.displayName;
+      document.getElementById('incoming-handle').textContent = '@' + caller.username;
+      modal.classList.remove('hidden-view');
+
+      AudioEngine.startRingtoneLoop();
+    }
+
+    async function acceptIncomingCall() {
+      const peer = appState.call.peer;
+      document.getElementById('incoming-call-modal').classList.add('hidden-view');
+      AudioEngine.stopRingtoneLoop();
+      if (!appState.audio.micActive) {
+        await AudioEngine.initMicrophone();
+      }
+      connectActiveCall(peer);
+      if (syncChannel && appState.currentUser && peer) {
+        syncChannel.postMessage({ type: 'call_accept', to: peer.username, from: appState.currentUser.username });
+      }
+    }
+
+    function declineIncomingCall() {
+      const peer = appState.call.peer;
+      document.getElementById('incoming-call-modal').classList.add('hidden-view');
+      AudioEngine.stopRingtoneLoop();
+      appState.call.status = 'idle';
+      appState.call.peer = null;
+      updateCallStageUI();
+      showToast('Llamada rechazada', 'info');
+      if (syncChannel && appState.currentUser && peer) {
+        syncChannel.postMessage({ type: 'call_end', to: peer.username, from: appState.currentUser.username });
+      }
+    }
+
+    function connectActiveCall(peer) {
+      clearCallTimers();
+      AudioEngine.stopRingtoneLoop();
+      AudioEngine.playSoftChime(true);
+
+      appState.call.status = 'active';
+      appState.call.peer = peer;
+      appState.call.startedAt = Date.now();
+      updateCallStageUI();
+
+      // Call duration timer
+      appState.call.timerInterval = setInterval(() => {
+        const secs = Math.floor((Date.now() - appState.call.startedAt) / 1000);
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        const el = document.getElementById('call-timer');
+        if (el) el.textContent = `${mm}:${ss}`;
+      }, 1000);
+
+      // Realistic network telemetry updater
+      appState.call.telemetryInterval = setInterval(() => {
+        const basePing = appState.audio.bitrate === '32' ? 14 : appState.audio.bitrate === '64' ? 19 : 24;
+        const ping = basePing + Math.floor(Math.random() * 8 - 3);
+        const jitter = (1.6 + Math.random() * 1.9).toFixed(1);
+        const loss = (Math.random() < 0.85 ? 0.0 : 0.2).toFixed(1);
+        const p1 = document.getElementById('stat-ping');
+        const dp = document.getElementById('diag-ping');
+        const dj = document.getElementById('diag-jitter');
+        const dl = document.getElementById('diag-loss');
+        if (p1) p1.innerHTML = `<i data-lucide="wifi" class="w-3 h-3 text-emerald-400"></i> ${ping} ms`;
+        if (dp) dp.textContent = `${ping} ms`;
+        if (dj) dj.textContent = `${jitter} ms`;
+        if (dl) dl.textContent = `${loss}%`;
+        if (window.lucide) lucide.createIcons();
+      }, 2200);
+
+      showToast(`Conectado en llamada HD con ${peer.displayName}`, 'success');
+    }
+
+    function hangupCall(notifyPeer = true) {
+      const peer = appState.call.peer;
+      clearCallTimers();
+      AudioEngine.stopRingtoneLoop();
+      AudioEngine.playSoftChime(false);
+      document.getElementById('incoming-call-modal').classList.add('hidden-view');
+
+      appState.call.status = 'idle';
+      appState.call.peer = null;
+      appState.call.startedAt = null;
+      updateCallStageUI();
+      showToast('Llamada finalizada', 'info');
+
+      if (notifyPeer && syncChannel && appState.currentUser && peer) {
+        syncChannel.postMessage({ type: 'call_end', to: peer.username, from: appState.currentUser.username });
+      }
+    }
+
+    function clearCallTimers() {
+      if (appState.call.timerInterval) clearInterval(appState.call.timerInterval);
+      if (appState.call.telemetryInterval) clearInterval(appState.call.telemetryInterval);
+      if (appState.call.callTimeout) clearTimeout(appState.call.callTimeout);
+      appState.call.timerInterval = null;
+      appState.call.telemetryInterval = null;
+      appState.call.callTimeout = null;
+    }
+
+    function updateCallStageUI() {
+      const idleEl = document.getElementById('stage-idle');
+      const activeEl = document.getElementById('stage-active-call');
+      const badge = document.getElementById('call-state-badge');
+      const timer = document.getElementById('call-timer');
+      const hangupBtn = document.getElementById('btn-hangup');
+
+      if (appState.call.status === 'idle') {
+        idleEl.classList.remove('hidden-view');
+        activeEl.classList.add('hidden-view');
+        hangupBtn.classList.add('hidden');
+        timer.classList.add('hidden');
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span> En espera`;
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800/90 text-slate-300 border border-white/10';
+      } else {
+        idleEl.classList.add('hidden-view');
+        activeEl.classList.remove('hidden-view');
+        hangupBtn.classList.remove('hidden');
+
+        const p = appState.call.peer;
+        const av = document.getElementById('active-callee-avatar');
+        av.textContent = p ? p.displayName.slice(0, 1).toUpperCase() : '?';
+        av.className = `relative z-10 w-28 h-28 rounded-full bg-gradient-to-br ${p?.color || 'from-indigo-500 to-cyan-400'} flex items-center justify-center text-3xl font-extrabold text-white shadow-2xl border-4 border-slate-950 transition-transform duration-100`;
+        document.getElementById('active-callee-name').textContent = p ? p.displayName : 'Usuario';
+        document.getElementById('active-callee-handle').textContent = p ? '@' + p.username : '';
+
+        if (appState.call.status === 'calling') {
+          timer.classList.add('hidden');
+          document.getElementById('active-call-status-text').textContent = 'Llamando... esperando respuesta';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Llamando`;
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-200 border border-amber-400/30';
+        } else if (appState.call.status === 'active') {
+          timer.classList.remove('hidden');
+          timer.textContent = '00:00';
+          document.getElementById('active-call-status-text').textContent = 'Llamada de voz HD conectada';
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> En llamada`;
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35';
+        }
+      }
+      updateActivePillsUI();
+    }
+
+    function updateActivePillsUI() {
+      const vPill = document.getElementById('active-voice-pill');
+      const nPill = document.getElementById('active-noise-pill');
+      const preset = VOICE_PRESETS.find(v => v.id === appState.audio.voicePreset);
+      if (vPill && preset) {
+        vPill.innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-300"></i> Voz: ${preset.name}`;
+      }
+      if (nPill) {
+        nPill.innerHTML = appState.audio.noiseGate
+          ? `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Fondo aislado`
+          : `<i data-lucide="shield-off" class="w-3.5 h-3.5 text-amber-300"></i> Sin filtro fondo`;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateMicStatusUI() {
+      const dot = document.getElementById('mic-status-dot');
+      const label = document.getElementById('mic-status-label');
+      const muteBtn = document.getElementById('btn-mute');
+      if (appState.audio.micActive) {
+        dot.className = appState.audio.muted ? 'w-2 h-2 rounded-full bg-rose-500' : 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        label.textContent = appState.audio.muted ? 'Micro Silenciado' : 'Micro Activo';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'Activar Micro';
+      }
+
+      if (muteBtn) {
+        if (appState.audio.muted) {
+          muteBtn.className = 'w-12 h-12 rounded-2xl bg-rose-500/30 border border-rose-400/50 flex items-center justify-center text-rose-200 transition';
+          muteBtn.innerHTML = `<i data-lucide="mic-off" class="w-5 h-5"></i>`;
+        } else {
+          muteBtn.className = 'w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white transition';
+          muteBtn.innerHTML = `<i data-lucide="mic" class="w-5 h-5"></i>`;
+        }
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function refreshMicDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const mics = devices.filter(d => d.kind === 'audioinput');
+        const sel = document.getElementById('select-mic-device');
+        if (!sel) return;
+        sel.innerHTML = `<option value="default">Micrófono predeterminado del sistema</option>`;
+        mics.forEach((m, idx) => {
+          if (m.deviceId && m.deviceId !== 'default') {
+            const opt = document.createElement('option');
+            opt.value = m.deviceId;
+            opt.textContent = m.label || `Micrófono ${idx + 1}`;
+            if (m.deviceId === appState.audio.selectedDeviceId) opt.selected = true;
+            sel.appendChild(opt);
+          }
+        });
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       RENDER VOICE CHANGERS & MEME SOUNDBOARD
+       ========================================================================= */
+    function renderVoiceChangers() {
+      const grid = document.getElementById('voice-changer-grid');
+      if (!grid) return;
+      grid.innerHTML = VOICE_PRESETS.map(v => {
+        const active = appState.audio.voicePreset === v.id;
+        return `
+          <button type="button" data-voice-preset="${v.id}"
+            class="p-2.5 rounded-xl text-left transition border flex items-start gap-2.5 ${
+              active
+                ? 'bg-gradient-to-br ' + v.color + ' border-white/40 text-white shadow-lg'
+                : 'glass-soft hover:bg-white/10 border-white/10 text-slate-200'
+            }">
+            <div class="w-8 h-8 rounded-lg bg-black/25 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="${v.icon}" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${v.name}</div>
+              <div class="text-[10px] opacity-80 leading-tight mt-0.5">${v.desc}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMemeButtons() {
+      const grid = document.getElementById('meme-grid');
+      if (!grid) return;
+      grid.innerHTML = MEME_SOUNDS.map(m => `
+        <button type="button" data-meme-id="${m.id}"
+          class="meme-btn p-3 rounded-xl bg-gradient-to-br ${m.gradient} border text-left hover:brightness-125 flex items-center gap-2.5">
+          <span class="text-xl leading-none">${m.emoji}</span>
+          <span class="text-xs font-bold text-white truncate">${m.label}</span>
+        </button>
+      `).join('');
+    }
+
+    /* =========================================================================
+       TOGGLE HELPER
+       ========================================================================= */
+    function setToggleUI(id, isActive) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('active', isActive);
+      el.setAttribute('aria-checked', String(isActive));
+    }
+
+    /* =========================================================================
+       EVENT BINDINGS & INITIALIZATION
+       ========================================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      // Avatar color picker
+      document.getElementById('avatar-color-picker').addEventListener('click', (e) => {
+        const btn = e.target.closest('.color-swatch');
+        if (!btn) return;
+        appState.selectedAvatarColor = btn.dataset.color;
+        document.querySelectorAll('.color-swatch').forEach(b => {
+          b.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-slate-900');
+          b.classList.add('opacity-75');
+        });
+        btn.classList.add('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-slate-900');
+        btn.classList.remove('opacity-75');
+      });
+
+      // Auth tabs
+      document.getElementById('tab-register').addEventListener('click', () => switchAuthTab('register'));
+      document.getElementById('tab-login').addEventListener('click', () => switchAuthTab('login'));
+
+      // Register Submit -> Save user -> Redirect to Login screen!
+      document.getElementById('register-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('reg-error');
+        errEl.classList.add('hidden');
+
+        const username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '_');
+        const password = document.getElementById('reg-password').value;
+
+        if (username.length < 3) {
+          errEl.textContent = 'El usuario debe tener al menos 3 caracteres.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (password.length < 4) {
+          errEl.textContent = 'La contraseña debe tener al menos 4 caracteres.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const users = safeGetStorage(STORAGE_KEYS.USERS, []);
+        if (users.some(u => u.username === username)) {
+          errEl.textContent = `El usuario @${username} ya existe. Inicia sesión o elige otro.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        users.push({ username, password, color: appState.selectedAvatarColor });
+        safeSetStorage(STORAGE_KEYS.USERS, users);
+
+        // Pre-fill login username and switch to login screen as requested!
+        document.getElementById('login-username').value = username;
+        document.getElementById('login-password').value = '';
+        switchAuthTab('login', true);
+        showToast('Cuenta creada. Ahora inicia sesión.', 'success');
+      });
+
+      // Login Submit -> Enter Main App
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('login-error');
+        errEl.classList.add('hidden');
+
+        const username = document.getElementById('login-username').value.trim().toLowerCase().replace(/^@/, '');
+        const password = document.getElementById('login-password').value;
+        const users = safeGetStorage(STORAGE_KEYS.USERS, []);
+        const match = users.find(u => u.username === username && u.password === password);
+
+        if (!match) {
+          errEl.textContent = 'Usuario o contraseña incorrectos. Si es tu primera vez, crea una cuenta primero.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        enterMainApp(match);
+      });
+
+      // Logout
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        if (appState.call.status !== 'idle') hangupCall(true);
+        appState.currentUser = null;
+        try { localStorage.removeItem(STORAGE_KEYS.SESSION); } catch (e) {}
+        document.getElementById('main-app').classList.add('hidden-view');
+        document.getElementById('auth-screen').classList.remove('hidden-view');
+        switchAuthTab('login', false);
+        showToast('Sesión cerrada', 'info');
+      });
+
+      // Social Tabs
+      const socialTabs = ['friends', 'requests', 'add'];
+      socialTabs.forEach(tab => {
+        document.getElementById(`social-tab-${tab}`).addEventListener('click', () => {
+          socialTabs.forEach(t => {
+            document.getElementById(`panel-${t}`).classList.toggle('hidden-view', t !== tab);
+            const btn = document.getElementById(`social-tab-${t}`);
+            btn.className = t === tab
+              ? 'py-1.5 rounded-lg bg-indigo-500/30 text-white transition relative'
+              : 'py-1.5 rounded-lg text-slate-400 hover:text-white transition relative';
+          });
+        });
+      });
+
+      // Add Friend Form
+      document.getElementById('add-friend-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('search-user-input');
+        sendFriendRequest(input.value);
+        input.value = '';
+      });
+
+      // Delegated clicks for Friends, Requests & Discover
+      document.getElementById('panel-friends').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-call-user]');
+        if (!btn) return;
+        const friend = appState.social.friends.find(f => f.username === btn.dataset.callUser);
+        if (friend) startOutgoingCall(friend);
+      });
+
+      document.getElementById('panel-requests').addEventListener('click', (e) => {
+        const acceptBtn = e.target.closest('[data-accept-req]');
+        if (acceptBtn) {
+          const uname = acceptBtn.dataset.acceptReq;
+          const idx = appState.social.incomingRequests.findIndex(r => r.username === uname);
+          if (idx !== -1) {
+            const user = appState.social.incomingRequests.splice(idx, 1)[0];
+            if (!appState.social.friends.some(f => f.username === user.username)) {
+              appState.social.friends.unshift(user);
+            }
+            saveUserSocial();
+            renderSocialPanels();
+            AudioEngine.playSoftChime(true);
+            showToast(`Ahora eres amigo de ${user.displayName} (@${user.username})`, 'success');
+          }
+          return;
+        }
+        const rejBtn = e.target.closest('[data-reject-req]');
+        if (rejBtn) {
+          const uname = rejBtn.dataset.rejectReq;
+          appState.social.incomingRequests = appState.social.incomingRequests.filter(r => r.username !== uname);
+          saveUserSocial();
+          renderSocialPanels();
+          showToast('Solicitud rechazada', 'info');
+          return;
+        }
+        const cancelBtn = e.target.closest('[data-cancel-req]');
+        if (cancelBtn) {
+          const uname = cancelBtn.dataset.cancelReq;
+          appState.social.outgoingRequests = appState.social.outgoingRequests.filter(r => r.username !== uname);
+          saveUserSocial();
+          renderSocialPanels();
+          showToast('Solicitud cancelada', 'info');
+        }
+      });
+
+      document.getElementById('discover-users-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-send-req]');
+        if (!btn) return;
+        sendFriendRequest(btn.dataset.sendReq);
+      });
+
+      // Studio Tabs
+      const studioTabs = ['voice', 'changer', 'memes', 'conn'];
+      studioTabs.forEach(tab => {
+        document.getElementById(`studio-tab-${tab}`).addEventListener('click', () => {
+          studioTabs.forEach(t => {
+            document.getElementById(`studio-panel-${t}`).classList.toggle('hidden-view', t !== tab);
+            const btn = document.getElementById(`studio-tab-${t}`);
+            btn.className = t === tab
+              ? 'py-2 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow transition flex flex-col items-center gap-0.5'
+              : 'py-2 rounded-lg text-slate-400 hover:text-white transition flex flex-col items-center gap-0.5';
+          });
+        });
+      });
+
+      // Header & Stage Buttons
+      document.getElementById('btn-mic-init').addEventListener('click', () => AudioEngine.initMicrophone());
+
+      document.getElementById('btn-sim-incoming').addEventListener('click', () => {
+        const pool = appState.social.friends.length ? appState.social.friends : DIRECTORY_USERS;
+        const caller = pool[Math.floor(Math.random() * pool.length)];
+        triggerIncomingCall(caller);
+      });
+
+      document.getElementById('btn-quick-call-first').addEventListener('click', () => {
+        const friend = appState.social.friends[0] || DIRECTORY_USERS[0];
+        startOutgoingCall(friend);
+      });
+
+      document.getElementById('btn-test-voice-loop').addEventListener('click', async () => {
+        if (!appState.audio.micActive) {
+          const ok = await AudioEngine.initMicrophone();
+          if (!ok) return;
+        }
+        appState.audio.monitor = !appState.audio.monitor;
+        setToggleUI('toggle-monitor', appState.audio.monitor);
+        AudioEngine.applyAllAudioParams();
+        showToast(appState.audio.monitor ? 'Monitor activado: ahora escuchas tu voz procesada' : 'Monitor desactivado', 'info');
+      });
+
+      document.getElementById('btn-accept-call').addEventListener('click', acceptIncomingCall);
+      document.getElementById('btn-decline-call').addEventListener('click', declineIncomingCall);
+      document.getElementById('btn-hangup').addEventListener('click', () => hangupCall(true));
+
+      // Primary Call Bar Controls
+      document.getElementById('btn-mute').addEventListener('click', async () => {
+        if (!appState.audio.micActive) {
+          await AudioEngine.initMicrophone();
+          return;
+        }
+        appState.audio.muted = !appState.audio.muted;
+        AudioEngine.applyAllAudioParams();
+        updateMicStatusUI();
+      });
+
+      document.getElementById('btn-beauty-quick').addEventListener('click', () => {
+        appState.audio.beautyVoice = !appState.audio.beautyVoice;
+        appState.audio.noiseGate = appState.audio.beautyVoice;
+        setToggleUI('toggle-beauty-voice', appState.audio.beautyVoice);
+        setToggleUI('toggle-noise-gate', appState.audio.noiseGate);
+        AudioEngine.applyAllAudioParams();
+        updateActivePillsUI();
+        showToast(appState.audio.beautyVoice ? '✨ Voz Hermosa + Aislamiento de Fondo ACTIVADO' : 'Voz Hermosa desactivada', 'success');
+      });
+
+      document.getElementById('btn-monitor-quick').addEventListener('click', async () => {
+        if (!appState.audio.micActive) {
+          const ok = await AudioEngine.initMicrophone();
+          if (!ok) return;
+        }
+        appState.audio.monitor = !appState.audio.monitor;
+        setToggleUI('toggle-monitor', appState.audio.monitor);
+        AudioEngine.applyAllAudioParams();
+        showToast(appState.audio.monitor ? 'Escuchando tu voz en vivo (usa audífonos)' : 'Monitor apagado', 'info');
+      });
+
+      document.getElementById('btn-deafen').addEventListener('click', () => {
+        appState.audio.deafened = !appState.audio.deafened;
+        const btn = document.getElementById('btn-deafen');
+        btn.innerHTML = appState.audio.deafened ? `<i data-lucide="volume-x" class="w-5 h-5 text-rose-300"></i>` : `<i data-lucide="volume-2" class="w-5 h-5"></i>`;
+        AudioEngine.applyAllAudioParams();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      // Audio Toggles
+      const bindToggle = (id, key, onChange) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const handler = () => {
+          appState.audio[key] = !appState.audio[key];
+          setToggleUI(id, appState.audio[key]);
+          if (onChange) onChange(appState.audio[key]);
+          AudioEngine.applyAllAudioParams();
+          updateActivePillsUI();
+        };
+        el.addEventListener('click', handler);
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handler();
+          }
+        });
+      };
+
+      bindToggle('toggle-beauty-voice', 'beautyVoice');
+      bindToggle('toggle-noise-gate', 'noiseGate');
+      bindToggle('toggle-compressor', 'compressor');
+      bindToggle('toggle-monitor', 'monitor', async (val) => {
+        if (val && !appState.audio.micActive) await AudioEngine.initMicrophone();
+      });
+      bindToggle('toggle-ptt', 'ptt', (val) => {
+        showToast(val ? 'Push-to-Talk activado: mantén Espacio para hablar' : 'Push-to-Talk desactivado', 'info');
+      });
+      bindToggle('toggle-aec', 'aec', () => { if (appState.audio.micActive) AudioEngine.initMicrophone(); });
+      bindToggle('toggle-ns', 'ns', () => { if (appState.audio.micActive) AudioEngine.initMicrophone(); });
+      bindToggle('toggle-agc', 'agc', () => { if (appState.audio.micActive) AudioEngine.initMicrophone(); });
+      bindToggle('toggle-autoreconnect', 'autoReconnect');
+
+      // Sliders
+      document.getElementById('slider-gate-thresh').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        appState.audio.gateThresholdDb = val;
+        document.getElementById('val-gate-thresh').textContent = `${val} dB`;
+        const markerPct = Math.max(0, Math.min(100, ((val + 65) / 65) * 100));
+        document.getElementById('gate-threshold-marker').style.left = `${markerPct}%`;
+      });
+
+      document.getElementById('slider-gate-release').addEventListener('input', (e) => {
+        appState.audio.gateReleaseMs = Number(e.target.value);
+        document.getElementById('val-gate-release').textContent = `${e.target.value} ms`;
+      });
+
+      document.getElementById('slider-mic-gain').addEventListener('input', (e) => {
+        appState.audio.micGain = Number(e.target.value) / 100;
+        document.getElementById('val-mic-gain').textContent = `${e.target.value}%`;
+        AudioEngine.applyAllAudioParams();
+      });
+
+      document.getElementById('slider-out-vol').addEventListener('input', (e) => {
+        appState.audio.outVolume = Number(e.target.value) / 100;
+        document.getElementById('val-out-vol').textContent = `${e.target.value}%`;
+        AudioEngine.applyAllAudioParams();
+      });
+
+      document.getElementById('slider-highpass').addEventListener('input', (e) => {
+        appState.audio.highPassHz = Number(e.target.value);
+        document.getElementById('val-highpass').textContent = `${e.target.value} Hz`;
+        AudioEngine.applyAllAudioParams();
+      });
+
+      ['low', 'mid', 'high'].forEach(band => {
+        const key = band === 'low' ? 'eqLow' : band === 'mid' ? 'eqMid' : 'eqHigh';
+        document.getElementById(`slider-eq-${band}`).addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          appState.audio[key] = v;
+          document.getElementById(`val-eq-${band}`).textContent = `${v > 0 ? '+' : ''}${v}dB`;
+          AudioEngine.applyAllAudioParams();
+        });
+      });
+
+      document.getElementById('btn-reset-eq').addEventListener('click', () => {
+        appState.audio.eqLow = 0;
+        appState.audio.eqMid = 0;
+        appState.audio.eqHigh = 0;
+        ['low', 'mid', 'high'].forEach(b => {
+          document.getElementById(`slider-eq-${b}`).value = 0;
+          document.getElementById(`val-eq-${b}`).textContent = '0dB';
+        });
+        AudioEngine.applyAllAudioParams();
+      });
+
+      // Voice Changer Selection
+      document.getElementById('voice-changer-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-voice-preset]');
+        if (!btn) return;
+        appState.audio.voicePreset = btn.dataset.voicePreset;
+        renderVoiceChangers();
+        AudioEngine.applyAllAudioParams();
+        updateActivePillsUI();
+        const preset = VOICE_PRESETS.find(v => v.id === appState.audio.voicePreset);
+        showToast(`Voz cambiada a: ${preset ? preset.name : appState.audio.voicePreset}`, 'info');
+      });
+
+      document.getElementById('slider-fx-intensity').addEventListener('input', (e) => {
+        appState.audio.fxIntensity = Number(e.target.value) / 100;
+        document.getElementById('val-fx-intensity').textContent = `${e.target.value}%`;
+        AudioEngine.applyAllAudioParams();
+      });
+
+      document.getElementById('slider-reverb-mix').addEventListener('input', (e) => {
+        appState.audio.reverbMix = Number(e.target.value);
+        document.getElementById('val-reverb-mix').textContent = `${e.target.value}%`;
+        AudioEngine.applyAllAudioParams();
+      });
+
+      // Meme Soundboard
+      document.getElementById('slider-meme-vol').addEventListener('input', (e) => {
+        appState.audio.memeVolume = Number(e.target.value) / 100;
+        document.getElementById('val-meme-vol').textContent = `${e.target.value}%`;
+        AudioEngine.applyAllAudioParams();
+      });
+
+      document.getElementById('meme-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-meme-id]');
+        if (!btn) return;
+        const id = btn.dataset.memeId;
+        const meme = MEME_SOUNDS.find(m => m.id === id);
+        btn.classList.add('firing');
+        setTimeout(() => btn.classList.remove('firing'), 220);
+        AudioEngine.playMeme(id);
+
+        const banner = document.getElementById('meme-live-banner');
+        if (banner && meme) {
+          banner.textContent = `${meme.emoji} Reproduciendo: ${meme.label}`;
+          banner.classList.remove('opacity-0');
+          clearTimeout(banner._t);
+          banner._t = setTimeout(() => banner.classList.add('opacity-0'), 1500);
+        }
+      });
+
+      // Connection & Ringtone Controls
+      document.getElementById('select-mic-device').addEventListener('change', (e) => {
+        appState.audio.selectedDeviceId = e.target.value;
+        if (appState.audio.micActive) AudioEngine.initMicrophone();
+      });
+      document.getElementById('btn-refresh-mics').addEventListener('click', () => {
+        refreshMicDevices();
+        showToast('Lista de micrófonos actualizada', 'info');
+      });
+
+      document.getElementById('select-ringtone').addEventListener('change', (e) => {
+        appState.audio.ringtone = e.target.value;
+        AudioEngine.playRingtoneOnce(appState.audio.ringtone);
+      });
+      document.getElementById('btn-test-ringtone').addEventListener('click', () => {
+        AudioEngine.playRingtoneOnce(appState.audio.ringtone);
+      });
+      document.getElementById('slider-ring-vol').addEventListener('input', (e) => {
+        appState.audio.ringVolume = Number(e.target.value) / 100;
+        document.getElementById('val-ring-vol').textContent = `${e.target.value}%`;
+        AudioEngine.applyAllAudioParams();
+      });
+
+      document.getElementById('select-bitrate').addEventListener('change', (e) => {
+        appState.audio.bitrate = e.target.value;
+        document.getElementById('stat-codec').textContent = `Opus ${e.target.value}k`;
+        showToast(`Calidad de llamada ajustada a ${e.target.value} kbps`, 'info');
+      });
+
+      // Push-to-Talk Spacebar listener
+      window.addEventListener('keydown', (e) => {
+        if (!appState.audio.ptt || e.code !== 'Space') return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        e.preventDefault();
+        if (!appState.audio.pttPressed) {
+          appState.audio.pttPressed = true;
+          AudioEngine.applyAllAudioParams();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (!appState.audio.ptt || e.code !== 'Space') return;
+        appState.audio.pttPressed = false;
+        AudioEngine.applyAllAudioParams();
+      });
+
+      // Multi-tab real-time events via BroadcastChannel
+      if (syncChannel) {
+        syncChannel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || !appState.currentUser) return;
+          const me = appState.currentUser.username;
+
+          if (msg.type === 'friend_request' && msg.to === me) {
+            if (!appState.social.incomingRequests.some(r => r.username === msg.from.username) &&
+                !appState.social.friends.some(f => f.username === msg.from.username)) {
+              appState.social.incomingRequests.unshift(msg.from);
+              saveUserSocial();
+              renderSocialPanels();
+              AudioEngine.playSoftChime(true);
+              showToast(`¡@${msg.from.username} te envió una solicitud de amistad!`, 'success');
+            }
+          } else if (msg.type === 'call_offer' && msg.to === me) {
+            triggerIncomingCall(msg.from);
+          } else if (msg.type === 'call_accept' && msg.to === me && appState.call.status === 'calling') {
+            connectActiveCall(appState.call.peer);
+          } else if (msg.type === 'call_end' && msg.to === me && appState.call.status !== 'idle') {
+            hangupCall(false);
+          }
+        };
+      }
+
+      // Always start on Register screen as requested ("al iniciar debes crear un usuario y tu contraseña y luego te manda a iniciar secion")
+      switchAuthTab('register');
+    });
+  </script>
+</body>
+</html>
